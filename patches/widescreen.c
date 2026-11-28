@@ -277,10 +277,11 @@ void widescreen_bumper_lava(omObjData* stage) {
 // off at one side, and come back in the board's costumes, each to a spot in a line and then off at the other side
 // (func_80102B58_361A48_name_55 starts a process for each: Toad's func_80102F34_361E24_name_55 and the players'
 // func_8010308C_361F7C_name_55, or func_801036B4_3625A4_name_55 and func_8010390C_3627FC_name_55 on board 5). The
-// places they run between are in the overlay's data, x past 4:3's sides where they turn back, change and stop, and
-// the game hides a model there and leaves its shadow. A wide window showed all of that: a runner gone at 4:3's right
-// edge with its shadow left behind, Toad stopped in the window's left side, the players piled up beside him running
-// on the spot, and their shadows there after the game hid them.
+// places they run between are in the overlay's data, x past 4:3's sides where they turn back, change and stop. A
+// wide window showed all of that: Toad stopped in the window's left side and the players piled up beside him running
+// on the spot. (The runners vanishing short of the window's edges with their shadows left running on was RT64's, not
+// the game's, which still draws them: it dropped a pass made only of triangles past 4:3's sides, and the runners have
+// an RSP task of their own. CMakeLists.txt turns RT64_DRAW_PAST_SIDES on for that.)
 //
 // The camera (func_801053B0_3642A0_name_55) is at z -900 looking along z, 45 degrees high, so at a place's z a
 // window wider than 4:3 shows (z + 900) * tan(22.5 degrees) * (its aspect - 4/3) more at each side. us.toml's hook
