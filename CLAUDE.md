@@ -84,21 +84,23 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   frame with RT64_GAME_FRAME_WORKLOADS, on with Emscripten and in `CMakeLists.txt` on the desktop too. It draws a
   picture wider than 4:3 with Aspect Ratio Expand: `patches/widescreen.c` takes a camera's view to the window's edges
   and `patches/background.c` a board's background, through lib/mario-party-engine's `camera_view.c` and `board_back.c`
-  (their headers say how), and keeps the sprites DispCheck would cull outside 4:3. `us.toml`'s hooks in the sprite
-  manager draw the board's HUD, the players' panels, at the window's left and right edges, and a picture as wide as the
-  screen (Abandon Ship's sky) stretched over the window wherever the game puts it (kept to 4:3 in a scene the game draws
-  at 4:3), through lib/mario-party-engine's `src/hud.cpp`, and its hooks in the wipe module draw a wipe's colour (an
+  (their headers say how), keeps the sprites DispCheck would cull outside 4:3, and shows a board's models (a Koopa
+  Bank's coins) that func_80043A60_44660 hides 50 units past 4:3's sides out to 50 past the window's
+  (`widescreen_board_shown`, hooked between the projection and the test). `us.toml`'s hooks in the sprite manager draw
+  the board's HUD, the players' panels, at the window's left and right edges, and a picture as wide as the screen
+  (Abandon Ship's sky) stretched over the window wherever the game puts it (kept to 4:3 in a scene the game draws at
+  4:3), through lib/mario-party-engine's `src/hud.cpp`, and its hooks in the wipe module draw a wipe's colour (an
   iris's black, a fade) to them too, through its `src/wipe.cpp`. A sprite in the 4:3 middle is drawn out to the
   window's edges, so a card sliding past 4:3 (Game Setup's, room 0x58) stays whole; one PutSprite draws as texture
   rectangles, which it cuts off at x 0, is moved right by the window's reach past 4:3 and its rectangles aligned back
-  (the engine's `mp_hud_sprite_reach_float`). Two hooks in `us.toml` keep the scissor the game's text
-  sets inside the picture. The board's camera stops where the wider picture reaches the map's edge
-  (`patches/background.c`, with the engine's `src/aspect_ratio.cpp`). A map no wider than 320 (Rules Land's START, 5x5
-  tiles) keeps black at its sides, the game having nothing beside it to draw, and its 3D and the HUD keep inside 4:3
-  with it (`board_back.c`). So does a scene `patches/widescreen.c` lists as drawn at 4:3 (Crazy Cutters and twenty-one
-  more minigames), black drawn over the window's sides at each frame's end (`us.toml`, the engine's `src/wipe.cpp`). A
-  minigame whose 3D ends short of a wide window's edges (Bumper Balls' lava, Sneak 'n' Snore's walls) is drawn no wider
-  than where it ends, `patches/widescreen.c`'s second list, with black bars only past that.
+  (the engine's `mp_hud_sprite_reach_float`). Two hooks in `us.toml` keep the scissor the game's text sets inside the
+  picture. The board's camera stops where the wider picture reaches the map's edge (`patches/background.c`, with the
+  engine's `src/aspect_ratio.cpp`). A map no wider than 320 (Rules Land's START, 5x5 tiles) keeps black at its sides,
+  the game having nothing beside it to draw, and its 3D and the HUD keep inside 4:3 with it (`board_back.c`). So does
+  a scene `patches/widescreen.c` lists as drawn at 4:3 (Crazy Cutters and twenty-one more minigames), black drawn over
+  the window's sides at each frame's end (`us.toml`, the engine's `src/wipe.cpp`). A minigame whose 3D ends short of a
+  wide window's edges (Bumper Balls' lava, Sneak 'n' Snore's walls) is drawn no wider than where it ends,
+  `patches/widescreen.c`'s second list, with black bars only past that.
 - **Saves.** EEPROM, 4 Kbit. `main.cpp` declares `SaveType::Eep4k`; the runtime keeps it in `saves/`.
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.
