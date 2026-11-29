@@ -338,6 +338,23 @@ func = "func_800322BC_32EBC"
 before_vram = 0x800327C4
 text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
+# A course's parts tagged too (n64hub/mario-party-2-recomp#112): func_800286FC_292FC hands a slot whose object has a
+# word at 0x38 to the scene's draw at 0xA8 of the word at 0x800FD2A8 (from 0x80028BA4, with the word at 0xAC and the
+# slot's object), instead of walking its model, and goes on to the next slot. Bobsled Run draws its course so, its
+# walls and track the parts near the camera's view of one model, all at the camera's view, queued outside a model's
+# walk. Untagged, RT64 paired them by its guess, and the frames between showed the ice floor and walls with dark gaps
+# at their seams. mp_model_course as the draw starts, with the camera (a u8 at 0x800F9914), and mp_model_course_end as
+# it returns.
+[[patches.hook]]
+func = "func_800286FC_292FC"
+before_vram = 0x80028BA0
+text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, MEM_BU(0, (gpr)(int32_t)0x800F9914)); }"
+
+[[patches.hook]]
+func = "func_800286FC_292FC"
+before_vram = 0x80028BAC
+text = "{ void mp_model_course_end(uint8_t*); mp_model_course_end(rdram); }"
+
 # Mini-Game Land's way out of its hub (its overlay, 0x5C), to Woody's shop and the other islands: it fades the music
 # out over 30 frames (func_800794A8_7A0A8(30), which sets bit 0x8 of the u16 at 0x800CD526) and waits for it in a loop
 # that never sleeps, polling the sequence player with func_80079920_7A520 until the audio thread clears that bit. On a
