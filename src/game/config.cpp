@@ -6,12 +6,13 @@
 //
 // The title screen is one of the game's 2D background pictures (func_80050E00 loads one by its number) with the logo
 // and the copyright line painted in: picture 0x3E. Its opening, a stage whose curtain rises on a picture the view then
-// zooms into, and the wait for the logo after it, shows another, 0x3F, the scene without them, which sits a little off
-// from 0x3E. The logo's entrance swaps in 0x3E with two patches over it, a picture of the logo's area without the
+// zooms into, and the wait for the logo after it, shows another, 0x3F, the scene without them, painted a little
+// differently from 0x3E. The logo's entrance swaps in 0x3E with two patches over it, a picture of the logo's area without the
 // logo, which it uncovers pixel by pixel, and a sprite of the copyright line's without it, which it fades out. The
-// logo's patch is drawn at the window's resolution, as the picture under it is, with either setting (us.toml's hooks
-// on func_80104778_3D6C98_TitleScreenAndIntro). A demo that returns to the title loads 0x3E and the patches alone.
-// Seamless makes that swap where the zoom has ended, so the wait for the logo shows what follows it.
+// logo's patch is drawn at the window's resolution, as the picture under it is, and cut down to the logo and its cloud
+// (patches/title.c), with either setting, so the scenery round the logo stays 0x3E's own as it appears. A demo that
+// returns to the title loads 0x3E and the patches alone. Seamless makes the swap where the zoom has ended, so the wait
+// for the logo shows what follows it, where Original's swap changes the scene faintly all over.
 
 #include <filesystem>
 #include <string>
@@ -70,9 +71,9 @@ void marioparty2::init_config() {
         "The picture behind the title screen while it waits for its logo."
         "<br/>"
         "<b>Seamless:</b> the picture the title shows once its logo is up, as soon as the opening's zoom ends, so "
-        "nothing moves or sharpens when the logo appears. "
-        "<b>Original:</b> as on the console, another picture of the scene, a little off from that one, until the "
-        "logo appears.",
+        "the scene doesn't change when the logo appears. "
+        "<b>Original:</b> as on the console, another painting of the scene, a little different from that one, "
+        "until the logo appears.",
         title_background_options,
         TitleBackground::Original
     );

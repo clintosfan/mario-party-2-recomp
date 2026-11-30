@@ -93,7 +93,7 @@ Party recomps, and one for the title screen. Each is Original by default, which 
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 - **Title Screen Background**, Seamless: once the opening's zoom ends, the title shows the picture it has after its
-  logo appears, so nothing behind the logo moves or sharpens when it does.
+  logo appears, where the console shows a slightly different painting of the scene until then.
 
 ## Mods
 

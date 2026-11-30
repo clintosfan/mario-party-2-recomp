@@ -7,16 +7,20 @@
 //
 // A camera keeps its scissor as four floats, which the game writes in 10.2 fixed point, and camera_view.c takes whole
 // pixels. A camera whose scissor's sides are whole pixels, the whole screen's or the border's, is widened, its top and
-// bottom to the pixel at or above the game's where they have a part of one; any other keeps the game's scissor as it
-// writes it, and, but for a cut of nearly the whole screen's width (OVERSCAN), starts a pass of RT64's own
-// (new_pass). RT64 widens a 3D view with the window only where it spans the width of all that the pass it is drawn in
-// draws, and the frame's first pass holds the clear of the whole screen to the background's colour
+// bottom to the pixel at or above the game's where they have a part of one. So is a view inside a scene's margin
+// (margin_view): Shell Shocked's four quarters, which the game draws inside a margin of 24 pixels at the screen's
+// sides, black under a TV's overscan, and which a wide window drew inside a margin as much wider, reach the window's
+// sides, the 3D seeing further to each side, the lines between them and above and below them the game's, and so does
+// the winner's view as it grows over the others at the end and once it fills the margin. Any other keeps the game's
+// scissor as it writes it, and, but for a cut of nearly the whole screen's width (OVERSCAN), starts a pass of RT64's
+// own (new_pass). RT64 widens a 3D view with the window only where it spans the width of all that the pass it is drawn
+// in draws, and the frame's first pass holds the clear of the whole screen to the background's colour
 // (func_800295D4_2A1D4, after the depth buffer's): the first camera's first models, drawn in it, were fitted to 4:3
-// under a scissor widened with the rest. Shell Shocked's top-left quarter, the first of its four
-// cameras, drew its floor and sky three quarters as wide as the quarter, at its right side, with black at its left
-// where the fence, drawn in a later pass, went on across. The other quarters, and the first one's later models, were
-// each in a pass of their own already. A scene drawn at 4:3 (board_back.c) starts none, so its 3D stays inside 4:3,
-// and nor does overlay 0x48's camera, 8 pixels inside the screen at each side, which camera_view.c keeps at 4:3.
+// under a scissor widened with the rest. Shell Shocked's top-left quarter, the first of its four cameras, drew its
+// floor and sky three quarters as wide as the quarter, at its right side, with black at its left where the fence, drawn
+// in a later pass, went on across. The other quarters, and the first one's later models, were each in a pass of their
+// own already. A scene drawn at 4:3 (board_back.c) starts none, so its 3D stays inside 4:3, and nor does overlay 0x48's
+// camera, 8 pixels inside the screen at each side, which camera_view.c keeps at 4:3.
 //
 // Some of what the game draws in 2D, its sprites (SprDisp), it draws only where DispCheck finds them on the screen: a
 // corner of the sprite's quad (SprDispCheck's, in screen pixels) inside 320x240, or an edge across it. DispCheck here
@@ -27,6 +31,7 @@
 // ground is no sprite but its background's tiles (background.c).
 
 #include "patches.h"
+#include "rt64_extended_gbi.h"
 #include "../lib/mario-party-engine/patches/camera_view.h"
 #include "../lib/mario-party-engine/patches/board_back.h"
 
@@ -90,10 +95,43 @@ static s32 widened(Camera* camera) {
     return !((left | right) & 3) && camera_view_widened(left >> 2, right >> 2);
 }
 
+// The margin a scene draws all its views inside, in pixels at each side of the screen, black where a TV's overscan hid
+// it (widescreen_overlay): Shell Shocked's (overlay 0x22), 24, its four quarters x 24 to 159 and 161 to 296, and the
+// winner's view, grown over the others as it ends, to 26 or 24 to 296. 0 in any other scene.
+#define SHELL_SHOCKED_MARGIN 24
+static s32 scene_margin = 0;
+
+// A camera's left and right edges in whole pixels, in a scene with a margin: stretched from the screen's middle so
+// that the margin's edges are the screen's sides, which a wide window draws at its own (margin_scissor). A quarter's
+// outer edge goes to the side, its edge 1 pixel from the middle stays there (159 is 158.8), so the line between the
+// quarters is the game's, and the winner's view grows to the window's sides through every step, its left edge 2 pixels
+// inside where the game draws it at 26. A camera of the whole screen (widened) is widened before this is asked. A
+// picture no wider than 4:3 (Original, or the window's own shape) keeps the game's margin, as a TV showed it.
+f32 mp_aspect_ratio(void);
+static s32 margin_view(Camera* camera, s32* left, s32* right) {
+    f32 stretch, edges[2];
+    s32 i;
+
+    if ((scene_margin == 0) || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+        return FALSE;
+    }
+    stretch = (f32)(SCREEN_WIDTH / 2) / (SCREEN_WIDTH / 2 - scene_margin);
+    edges[0] = fixed(camera->scissor[0]) / 4.0f;
+    edges[1] = fixed(camera->scissor[2]) / 4.0f;
+    for (i = 0; i < 2; i++) {
+        edges[i] = SCREEN_WIDTH / 2 + (edges[i] - SCREEN_WIDTH / 2) * stretch;
+        edges[i] = (edges[i] < 0.0f) ? 0.0f : (edges[i] > SCREEN_WIDTH) ? SCREEN_WIDTH : edges[i];
+    }
+    *left = (s32)(edges[0] + 0.5f);
+    *right = (s32)(edges[1] + 0.5f);
+    return *left < *right;
+}
+
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     CameraMatrices* matrices = &camera->matrices[D_800FFFD6_100BD6];
     Vp* viewport = &camera->viewports[D_800FFFD6_100BD6];
+    s32 left, right, view;
 
     // @recomp The scene's 3D as much wider as it is drawn (scene_wider).
     viewport->vp.vscale[0] = (s16)(camera->viewport_scale[0] * scene_wider);
@@ -103,8 +141,18 @@ RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     viewport->vp.vtrans[1] = (s16)camera->viewport_trans[1];
     viewport->vp.vtrans[2] = (s16)camera->viewport_trans[2];
 
-    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
-    camera_view_projection(gfx, index, viewport, camera->persp_norm, &matrices->projection, widened(camera));
+    // @recomp A widened camera's viewport in the middle, what it was moved by in its projection. A view inside a
+    // scene's margin (margin_view) on the engine's split screen's viewport from the window's centre, its middle first
+    // moved as far as the middle of the piece the engine widens is from the game's, so that its 3D stays centred in it:
+    // Shell Shocked's top-left quarter, x 24 to 159 about its viewport's middle at 92, as the piece from 0 to 159,
+    // about 80.
+    view = widened(camera);
+    if (!view && margin_view(camera, &left, &right)) {
+        viewport->vp.vtrans[0] +=
+            (s16)(2 * (left + right) - (fixed(camera->scissor[0]) + fixed(camera->scissor[2])) / 2);
+        view = CAMERA_VIEW_SPLIT;
+    }
+    camera_view_projection(gfx, index, viewport, camera->persp_norm, &matrices->projection, view);
     gSPMatrix((*gfx)++, (u32)&matrices->modelview + 0x80000000, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     // @recomp A cut of the camera to another shot, its models not interpolated across it.
     mp_model_camera(index, &matrices->modelview, &matrices->projection);
@@ -118,16 +166,53 @@ static void new_pass(Gfx** gfx) {
     gDPSetDepthImage((*gfx)++, DEPTH_IMAGE);
 }
 
+// A view inside a scene's margin cut at its edges as the engine's split screen cuts a piece of it
+// (camera_view_split_scissor), which draws a triangle of no area under the whole screen's scissor first so that RT64's
+// pass is the screen's width: with it, three of Shell Shocked's four quarters, and the winner's view, drew their floors
+// black with coloured dashes in place of the checks, in Original as in Expand: only the first quarter's were right.
+// Each view here starts a pass of its own (new_pass) instead. An edge from the window's centre, as far from the
+// screen's middle as across the console's screen times how much wider than 4:3 the views are drawn (the window's, or
+// the scene's widest where that is narrower, as the engine's projection takes it); at the screen's side, while they are
+// as wide as the window, the window's edge itself.
+static s32 margin_edge(s32 x, f32 times, f32 window, u16* origin) {
+    if ((times >= window) && ((x == 0) || (x == SCREEN_WIDTH))) {
+        *origin = (x == 0) ? G_EX_ORIGIN_LEFT : G_EX_ORIGIN_RIGHT;
+        return 0;
+    }
+    *origin = G_EX_ORIGIN_CENTER;
+    return (s32)((x - SCREEN_WIDTH / 2) * times);
+}
+
+static void margin_scissor(Gfx** gfx, s32 left, s32 top, s32 right, s32 bottom) {
+    f32 window = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 widest = board_back_widest() / (4.0f / 3.0f);
+    f32 times = ((widest > 1.0f) && (widest < window)) ? widest : window;
+    u16 left_origin, right_origin;
+    s32 left_x = margin_edge(left, times, window, &left_origin);
+    s32 right_x = margin_edge(right, times, window, &right_origin);
+
+    new_pass(gfx);
+    gEXEnable((*gfx)++);
+    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, left_origin, right_origin, left_x, top, right_x, bottom);
+}
+
 RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     s32 left = fixed(camera->scissor[0]);
     s32 top = fixed(camera->scissor[1]);
     s32 right = fixed(camera->scissor[2]);
     s32 bottom = fixed(camera->scissor[3]);
+    s32 margin_left, margin_right;
 
     // @recomp The whole screen, or the border, to the window's edges.
     if (widened(camera)) {
         camera_view_scissor(gfx, left >> 2, top >> 2, right >> 2, bottom >> 2);
+        return;
+    }
+    // @recomp A view inside a scene's margin to the window's sides, its edge at the screen's middle where the game has
+    // it.
+    if (margin_view(camera, &margin_left, &margin_right)) {
+        margin_scissor(gfx, margin_left, top >> 2, margin_right, bottom >> 2);
         return;
     }
 
@@ -253,6 +338,7 @@ void widescreen_overlay(s32 overlay) {
     }
     board_back_scene_widest(widest);
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
+    scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
 }
 
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's
