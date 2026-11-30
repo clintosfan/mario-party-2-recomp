@@ -397,6 +397,29 @@ static u8* tile_data(s32 j, s32 i) {
     return ((j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL)) ? grid[j][i]->data : NULL;
 }
 
+// The picture's pixel (16-bit) under the screen's (x, y), in the game's 320x240, as it is drawn at this view: 1 with it
+// in *pixel, or 0 where its tile isn't in the grid or not decompressed yet (its slot still holds its compressed bytes).
+// patches/title.c's.
+s32 board_back_pixel(f32 x, f32 y, u16* pixel) {
+    f32 zoom = D_800CC210_CCE10;
+    f32 map_x = (D_800DF9C0_E05C0 & 0x10) ? (left_edge() + 320.0f - x / zoom) : (left_edge() + x / zoom);
+    f32 map_y = top_edge() + y / zoom;
+    s32 px = (s32)map_x - ((f32)(s32)map_x > map_x);
+    s32 py = (s32)map_y - ((f32)(s32)map_y > map_y);
+    s32 column = floor_div(map_x, TILE_WIDTH);
+    s32 row = floor_div(map_y, TILE_HEIGHT);
+    s32 j = column - first_column;
+    s32 i = row - first_row;
+    BgSlot* s;
+
+    if ((j < 0) || (i < 0) || (j >= COLUMNS) || (i >= ROWS) || ((s = grid[j][i]) == NULL) || (s->archive != NULL) ||
+        (s->data == NULL)) {
+        return 0;
+    }
+    *pixel = ((u16*)s->data)[(py - row * TILE_HEIGHT) * TILE_WIDTH + (px - column * TILE_WIDTH)];
+    return 1;
+}
+
 RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     s16 saved;
     s32 i, j;
