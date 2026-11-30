@@ -118,6 +118,11 @@ set(RT64_SCISSOR_INSIDE_FRAMEBUFFER ON)
 # dropped a pass whose triangles all lay past 4:3's sides: each runner vanished short of a wide window's edge and left
 # its shadow running on. RT64_DRAW_PAST_SIDES, on with Emscripten and here too, still draws such a pass.
 set(RT64_DRAW_PAST_SIDES ON)
+# A sprite drawn as a texture rect moves in the frames between the game's own with RT64_INTERPOLATE_RECT_SCROLLS, on with
+# Emscripten and here too: Mini-Game Land's tree room draws a tree's apples as sprites, and as the view turns from one
+# tree to the next they move farther a game frame than their own size, so without it each held still in the frames
+# between and stepped once a game frame against the tree turning under it (rt64 fccca93).
+set(RT64_INTERPOLATE_RECT_SCROLLS ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
