@@ -11,6 +11,7 @@
 // region of those connected to the patch's middle row, a pixel wider and with its holes filled, is the logo's; the
 // rest of the patch (the scenery round the cloud, and stray pixels of it the painting changed) is made clear, so the
 // picture shows there from the start, and kept clear as the wipe sets alpha there, so it uncovers only the logo's region.
+// Inside that region the pixels that don't differ take the picture's own colours, so its edge doesn't show.
 
 #include "patches.h"
 
@@ -132,6 +133,22 @@ void title_patch_cut(void) {
             }
         }
         while (spread(CUT_NEAR, CUT_OUTSIDE)) {
+        }
+        // Inside the logo's region, where the patch is only the painting, the picture's own colours: else the region's
+        // edge shows faintly over the sky while the logo is awaited.
+        for (y = 0; y < PATCH_HEIGHT; y++) {
+            for (x = 0; x < PATCH_WIDTH; x++) {
+                u8* rgba = &patch[(y * PATCH_WIDTH + x) * 4];
+                s32 c, value;
+                if ((cut[y][x] & (CUT_DIFFERS | CUT_OUTSIDE)) ||
+                    !board_back_pixel(PATCH_X + x + 0.5f, PATCH_Y + y + 0.5f, &pixel)) {
+                    continue;
+                }
+                for (c = 0; c < 3; c++) {
+                    value = (pixel >> (11 - c * 5)) & 0x1F;
+                    rgba[c] = (value << 3) | (value >> 2);
+                }
+            }
         }
         cut_patch = patch;
     }
