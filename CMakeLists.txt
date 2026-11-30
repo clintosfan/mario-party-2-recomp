@@ -114,6 +114,10 @@ set(RECOMPINPUT_PADS_IN_ORDER ON)
 # screen's width stretched to the window's: Rakin' 'Em In's HUD, the players' names and counts, out over the black at
 # its sides. RT64_SCISSOR_INSIDE_FRAMEBUFFER, on with Emscripten and here too, counts it only to the frame's edges.
 set(RT64_SCISSOR_INSIDE_FRAMEBUFFER ON)
+# The runners of a board's opening parade are drawn in an RSP task of their own, their shadows in another, and RT64
+# dropped a pass whose triangles all lay past 4:3's sides: each runner vanished short of a wide window's edge and left
+# its shadow running on. RT64_DRAW_PAST_SIDES, on with Emscripten and here too, still draws such a pass.
+set(RT64_DRAW_PAST_SIDES ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
