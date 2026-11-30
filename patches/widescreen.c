@@ -11,7 +11,8 @@
 // (margin_view): Shell Shocked's four quarters, which the game draws inside a margin of 24 pixels at the screen's
 // sides, black under a TV's overscan, and which a wide window drew inside a margin as much wider, reach the window's
 // sides, the 3D seeing further to each side, the lines between them and above and below them the game's, and so does
-// the winner's view as it grows over the others at the end and once it fills the margin. Any other keeps the game's
+// the winner's view as it grows over the others at the end and once it fills the margin, and so do the two halves of
+// Filet Relay and Dungeon Dash, side by side, each from the window's side to its centre. Any other keeps the game's
 // scissor as it writes it, and, but for a cut of nearly the whole screen's width (OVERSCAN), starts a pass of RT64's
 // own (new_pass). RT64 widens a 3D view with the window only where it spans the width of all that the pass it is drawn
 // in draws, and the frame's first pass holds the clear of the whole screen to the background's colour
@@ -100,6 +101,10 @@ static s32 widened(Camera* camera) {
 // winner's view, grown over the others as it ends, to 26 or 24 to 296. 0 in any other scene.
 #define SHELL_SHOCKED_MARGIN 24
 static s32 scene_margin = 0;
+// Whether the scene splits the screen into two views side by side, each a team's, its cameras' scissors x 0 to 160
+// and 160 to 320 (widescreen_overlay): Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F). What the game draws
+// over the line between them, Filet Relay's meter column and Dungeon Dash's chain, stays in the middle.
+static s32 scene_halves = FALSE;
 
 // A camera's left and right edges in whole pixels, in a scene with a margin: stretched from the screen's middle so
 // that the margin's edges are the screen's sides, which a wide window draws at its own (margin_scissor). A quarter's
@@ -107,13 +112,26 @@ static s32 scene_margin = 0;
 // quarters is the game's, and the winner's view grows to the window's sides through every step, its left edge 2 pixels
 // inside where the game draws it at 26. A camera of the whole screen (widened) is widened before this is asked. A
 // picture no wider than 4:3 (Original, or the window's own shape) keeps the game's margin, as a TV showed it.
+// A half of a scene split side by side (scene_halves) is the same with no margin: its edges the game's, its outer one
+// at the screen's side and so at the window's, its inner one at the screen's middle and so at the window's centre,
+// each half as wide as half the window, its 3D centred in it and seeing further to each side.
 f32 mp_aspect_ratio(void);
 static s32 margin_view(Camera* camera, s32* left, s32* right) {
     f32 stretch, edges[2];
     s32 i;
 
-    if ((scene_margin == 0) || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+    if (((scene_margin == 0) && !scene_halves) || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
         return FALSE;
+    }
+    if (scene_halves) {
+        *left = fixed(camera->scissor[0]);
+        *right = fixed(camera->scissor[2]);
+        if (((*left | *right) & 3) || !camera_view_split(*left >> 2, *right >> 2)) {
+            return FALSE;
+        }
+        *left >>= 2;
+        *right >>= 2;
+        return TRUE;
     }
     stretch = (f32)(SCREEN_WIDTH / 2) / (SCREEN_WIDTH / 2 - scene_margin);
     edges[0] = fixed(camera->scissor[0]) / 4.0f;
@@ -125,6 +143,28 @@ static s32 margin_view(Camera* camera, s32* left, s32* right) {
     *left = (s32)(edges[0] + 0.5f);
     *right = (s32)(edges[1] + 0.5f);
     return *left < *right;
+}
+
+// Dungeon Dash's haze: each half of the screen has a sprite over it (func_801077C8_1C3348_DungeonDash), a 32x32 frame
+// scaled 5 by 7.5 to the half's 160x240 at x 0 or 160, drawn at alpha 0x20, which greys the dungeon's dark to 32 and
+// lightens its floor by as much. Where a half reaches the window's side (margin_view), its 3D past 4:3 had none and was
+// darker, with a straight edge down it at 4:3's. From us.toml's hook at the start of the function that runs the haze's
+// object every frame (func_801078BC_1C343C_DungeonDash), the half's sprite reaches the window's side with it, its inner
+// edge still at the screen's middle, and goes back to the game's place and size where the half does.
+#define HAZE_FRAME 32.0f
+extern void SprPosSet(s16 group, s16 index, s16 x, s16 y);
+extern void SprScaleSet(s16 group, s16 index, f32 x, f32 y);
+
+void widescreen_dash_haze(u8* object) {
+    s32 side = object[0x4D];
+    s16 sprite = ((s16*)0x8010B2B2)[side];
+    s32 out = 0;
+
+    if (scene_halves && !board_back_4x3() && (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f)) {
+        out = (s32)(SCREEN_HEIGHT / 2 * mp_aspect_ratio() - SCREEN_WIDTH / 2 + 0.999f);
+    }
+    SprPosSet(sprite, 0, (side == 0) ? -out : SCREEN_WIDTH / 2, 0);
+    SprScaleSet(sprite, 0, (SCREEN_WIDTH / 2 + out) / HAZE_FRAME, SCREEN_HEIGHT / HAZE_FRAME);
 }
 
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
@@ -261,7 +301,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   the bottom view was widened past 4:3 and the top one's sky not, black beside it.
 // - 0x11, Move to the Music: the night sky, the moon and the towers are a 2D picture of the screen's size, and the 3D
 //   steps ran on past it over the black.
-// - 0x16, Filet Relay: two views side by side, each a team's, inside 4:3, and past them the frame's clear, a grey blue.
 // - 0x17, Archerival: the counter, the bushes and the brick wall the targets stand behind are a 2D picture of the
 //   screen's size. Stretched over a wide window, only the wall's middle was drawn, blank grey boxes beside it, and the
 //   targets bunched over the middle.
@@ -274,7 +313,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   picture of the screen's size, and a team's lit lights are sprites drawn on it apart. Stretched over a wide window,
 //   the lit lights stayed at 4:3's places, over the inner sockets' edges, and the outer sockets stood empty.
 // - 0x1E, Cake Factory: its wall is a 2D picture of the screen's size, and its conveyor belts ran on past it.
-// - 0x1F, Dungeon Dash: two views side by side, each a team's, and their walls and lanterns past 4:3.
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard are a 2D picture of
 //   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
 //   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
@@ -299,8 +337,8 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x09, 0x0A, 0x0E, 0x11, 0x16, 0x17, 0x18, 0x19, 0x1B, 0x1D, 0x1E,
-                                   0x1F, 0x20, 0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3A, 0x3C, 0x57, 0x70 };
+static const u8 overlays_4x3[] = { 0x05, 0x06, 0x09, 0x0A, 0x0E, 0x11, 0x17, 0x18, 0x19, 0x1B, 0x1D, 0x1E, 0x20,
+                                   0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3A, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -339,6 +377,7 @@ void widescreen_overlay(s32 overlay) {
     board_back_scene_widest(widest);
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
+    scene_halves = (overlay == 0x16) || (overlay == 0x1F);
 }
 
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's
@@ -377,9 +416,6 @@ void widescreen_bumper_lava(omObjData* stage) {
 #define THEATER_WIDEST 1.55f
 #define THEATER_MOST (16.0f / 9.0f / THEATER_WIDEST)
 #define THEATER_PICTURE (226.0f / 236.0f)
-
-f32 mp_aspect_ratio(void);
-extern void SprScaleSet(s16 group, s16 index, f32 x, f32 y);
 
 static f32 theater_widened(void) {
     f32 times = mp_aspect_ratio() / THEATER_WIDEST;
