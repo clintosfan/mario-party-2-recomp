@@ -9,9 +9,10 @@
 // zooms into, and the wait for the logo after it, shows another, 0x3F, the scene without them, which sits a little off
 // from 0x3E. The logo's entrance swaps in 0x3E with two patches over it, a picture of the logo's area without the
 // logo, which it uncovers pixel by pixel, and a sprite of the copyright line's without it, which it fades out. The
-// logo's patch is drawn point sampled, so at a high resolution its pixels show as squares until it is gone. A demo
+// logo's patch is drawn with another texture filter than the picture, so at a high resolution it sits a fraction of a
+// pixel off it and sharper, and the scenery around the logo shifts as it is uncovered. A demo
 // that returns to the title loads 0x3E and the patches alone. Seamless makes that swap where the zoom has ended, so
-// the wait for the logo shows what follows it, and draws the logo's patch filtered (us.toml's hooks).
+// the wait for the logo shows what follows it, and draws the logo's patch with the picture's filter (us.toml's hooks).
 
 #include <filesystem>
 #include <string>
