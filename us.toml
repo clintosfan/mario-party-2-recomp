@@ -440,6 +440,14 @@ func = "func_8010E318_39C1D8_name_5C"
 before_vram = 0x8010E374
 text = "if (MEM_HU(0, (gpr)(int32_t)0x800CD526) & 0x8) HuPrcVSleep(rdram, ctx);"
 
+# A board's models hidden once off the screen (patches/widescreen.c, widescreen_board_shown): in func_80043A60_44660,
+# after func_800537F8_543F8 has written the model's place on the screen at sp + 0x10, before the test loads its X. The
+# game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80043A60_44660"
+before_vram = 0x80043B2C
+text = "{ void widescreen_board_shown(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0x10; widescreen_board_shown(rdram, ctx); *ctx = saved; }"
+
 # A faded model's part drawn twice, its depth and then its colour (src/game/faded_models.cpp says how): before the
 # queue's draw of a part (func_800319EC_325EC(model, node, place), the place in s1, which goes into a2 in the delay
 # slot), with its end in the hook at 0x800327C4 above.
