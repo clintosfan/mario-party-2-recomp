@@ -110,7 +110,7 @@ static s32 scene_margin = 0;
 static s32 scene_halves = FALSE;
 
 // A camera's left and right edges in whole pixels, in a scene with a margin: stretched from the screen's middle so
-// that the margin's edges are the screen's sides, which a wide window draws at its own (margin_scissor). A quarter's
+// that the margin's edges are the screen's sides, which a wide window draws at its own (camera_view_split_scissor). A quarter's
 // outer edge goes to the side, its edge 1 pixel from the middle stays there (159 is 158.8), so the line between the
 // quarters is the game's, and the winner's view grows to the window's sides through every step, its left edge 2 pixels
 // inside where the game draws it at 26. A camera of the whole screen (widened) is widened before this is asked. A
@@ -209,36 +209,6 @@ static void new_pass(Gfx** gfx) {
     gDPSetDepthImage((*gfx)++, DEPTH_IMAGE);
 }
 
-// A view inside a scene's margin cut at its edges as the engine's split screen cuts a piece of it
-// (camera_view_split_scissor), which draws a triangle of no area under the whole screen's scissor first so that RT64's
-// pass is the screen's width: with it, three of Shell Shocked's four quarters, and the winner's view, drew their floors
-// black with coloured dashes in place of the checks, in Original as in Expand: only the first quarter's were right.
-// Each view here starts a pass of its own (new_pass) instead. An edge from the window's centre, as far from the
-// screen's middle as across the console's screen times how much wider than 4:3 the views are drawn (the window's, or
-// the scene's widest where that is narrower, as the engine's projection takes it); at the screen's side, while they are
-// as wide as the window, the window's edge itself.
-static s32 margin_edge(s32 x, f32 times, f32 window, u16* origin) {
-    if ((times >= window) && ((x == 0) || (x == SCREEN_WIDTH))) {
-        *origin = (x == 0) ? G_EX_ORIGIN_LEFT : G_EX_ORIGIN_RIGHT;
-        return 0;
-    }
-    *origin = G_EX_ORIGIN_CENTER;
-    return (s32)((x - SCREEN_WIDTH / 2) * times);
-}
-
-static void margin_scissor(Gfx** gfx, s32 left, s32 top, s32 right, s32 bottom) {
-    f32 window = mp_aspect_ratio() / (4.0f / 3.0f);
-    f32 widest = board_back_widest() / (4.0f / 3.0f);
-    f32 times = ((widest > 1.0f) && (widest < window)) ? widest : window;
-    u16 left_origin, right_origin;
-    s32 left_x = margin_edge(left, times, window, &left_origin);
-    s32 right_x = margin_edge(right, times, window, &right_origin);
-
-    new_pass(gfx);
-    gEXEnable((*gfx)++);
-    gEXSetScissor((*gfx)++, G_SC_NON_INTERLACE, left_origin, right_origin, left_x, top, right_x, bottom);
-}
-
 RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     s32 left = fixed(camera->scissor[0]);
@@ -253,9 +223,10 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
         return;
     }
     // @recomp A view inside a scene's margin to the window's sides, its edge at the screen's middle where the game has
-    // it.
+    // it, cut as the engine cuts a piece of a split screen: in a pass of its own, its edges origins; one from 0 to 320
+    // (the winner's view grown to the margin) as the whole screen.
     if (margin_view(camera, &margin_left, &margin_right)) {
-        margin_scissor(gfx, margin_left, top >> 2, margin_right, bottom >> 2);
+        camera_view_split_scissor(gfx, margin_left, top >> 2, margin_right, bottom >> 2);
         return;
     }
 
