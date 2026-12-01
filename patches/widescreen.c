@@ -256,8 +256,13 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
         return;
     }
 
+    // @recomp A view of a scene drawn at 4:3 cut exactly OVERSCAN in from both of the screen's sides, to the sides.
+    if (board_back_4x3() && (left == OVERSCAN * 4) && (right == (SCREEN_WIDTH - OVERSCAN) * 4)) {
+        left = 0;
+        right = SCREEN_WIDTH * 4;
+    }
     // @recomp Its 3D widened as its own, not fitted to 4:3 with what the frame drew before it.
-    if (!board_back_4x3() && (left > OVERSCAN * 4 || right < (SCREEN_WIDTH - OVERSCAN) * 4)) {
+    if (!board_back_4x3() &&(left > OVERSCAN * 4 || right < (SCREEN_WIDTH - OVERSCAN) * 4)) {
         new_pass(gfx);
     }
     gDPSetScissorFrac((*gfx)++, G_SC_NON_INTERLACE, left, top, right, bottom);
