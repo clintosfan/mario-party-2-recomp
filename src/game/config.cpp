@@ -2,7 +2,9 @@
 // Graphics options carry what a recomp needs: Resolution and MS Anti-Aliasing (high resolution), Framerate
 // (interpolation to the display's rate) and Aspect Ratio and HUD Placement (widescreen). The General tab ends with the
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
-// us.toml hooks, and the game's own Title Screen Background.
+// us.toml hooks, and the game's own Title Screen Background. The Graphics tab ends with the game's See-Through Models,
+// whether faded models and Crane Game's beam are drawn without their seams' lines (src/game/faded_models.cpp,
+// src/game/crane_game_wash.cpp).
 //
 // The title screen is one of the game's 2D background pictures (func_80050E00 loads one by its number) with the logo
 // and the copyright line painted in: picture 0x3E. Its opening, a stage whose curtain rises on a picture the view then
@@ -14,6 +16,7 @@
 // returns to the title loads 0x3E and the patches alone. Seamless makes the swap where the zoom has ended, so the wait
 // for the logo shows what follows it, where Original's swap changes the scene faintly all over.
 
+#include <atomic>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -34,8 +37,27 @@ namespace {
         {TitleBackground::Seamless, "Seamless", "Seamless"},
     };
     const std::string title_background_option = "title_background";
+
+    enum class SeeThroughModels {
+        Smooth,
+        Original,
+        OptionCount
+    };
+    const std::vector<recomp::config::ConfigOptionEnumOption> see_through_models_options = {
+        {SeeThroughModels::Smooth, "Smooth", "Smooth"},
+        {SeeThroughModels::Original, "Original", "Original"},
+    };
+    const std::string see_through_models_option = "see_through_models";
+    // Read by the game's thread for each part it draws, so kept here rather than looked up each time. A first start has
+    // no graphics.json and calls no callback: the default stands.
+    std::atomic<bool> see_through_smooth{true};
     // Whether this title made the patches at its opening, so its logo's entrance doesn't make them again.
     int title_patches_early = 0;
+}
+
+// 1 when See-Through Models is Smooth (src/game/faded_models.cpp, src/game/crane_game_wash.cpp).
+extern "C" int mp2_see_through_smooth(void) {
+    return see_through_smooth.load(std::memory_order_relaxed);
 }
 
 // What us.toml's hooks ask, on the game's thread: 1 when Title Screen Background is Seamless.
@@ -78,7 +100,30 @@ void marioparty2::init_config() {
         TitleBackground::Original
     );
     recompui::config::create_controls_tab();
-    recompui::config::create_graphics_tab();
+    recomp::config::Config& graphics = recompui::config::create_graphics_tab();
+    graphics.add_enum_option(
+        see_through_models_option,
+        "See-Through Models",
+        "How a model the game draws see-through is drawn, such as what stands under Crane Game's beam, and the light "
+        "the beam casts on the pipe."
+        "<br/>"
+        "<b>Smooth:</b> each pixel shows the model's nearest surface, blended once. "
+        "<b>Original:</b> as on the console, where its surfaces overlap, at its seams and edges, it is blended twice, "
+        "which draws light and dark lines over it, at a higher resolution as wide as at the console's.",
+        see_through_models_options,
+        SeeThroughModels::Smooth
+    );
+    // Called on load too. The Graphics tab also calls it for a change it only previews, which is left out: the setting
+    // acts on load and on Apply, as the stock options do.
+    graphics.add_option_change_callback(see_through_models_option,
+        [](recomp::config::ConfigValueVariant cur_value, recomp::config::ConfigValueVariant,
+           recomp::config::OptionChangeContext change_context) {
+            if (change_context != recomp::config::OptionChangeContext::Temporary) {
+                see_through_smooth.store(
+                    static_cast<SeeThroughModels>(std::get<uint32_t>(cur_value)) == SeeThroughModels::Smooth,
+                    std::memory_order_relaxed);
+            }
+        });
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
     recompui::config::finalize();

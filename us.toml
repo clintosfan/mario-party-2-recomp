@@ -404,7 +404,7 @@ text = "{ gpr mp_model_push(uint8_t*, gpr, int32_t, gpr, int32_t, gpr, int32_t);
 [[patches.hook]]
 func = "func_800322BC_32EBC"
 before_vram = 0x800327C4
-text = "{ void mp_model_pop(uint8_t*, gpr); mp_model_pop(rdram, (gpr)(int32_t)0x800FDBCC); }"
+text = "{ void mp_model_pop(uint8_t*, gpr); void mp2_faded_draw_end(uint8_t*); mp2_faded_draw_end(rdram); mp_model_pop(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
 # A course's parts tagged too (n64hub/mario-party-2-recomp#112): func_800286FC_292FC hands a slot whose object has a
 # word at 0x38 to the scene's draw at 0xA8 of the word at 0x800FD2A8 (from 0x80028BA4, with the word at 0xAC and the
@@ -447,3 +447,25 @@ text = "if (MEM_HU(0, (gpr)(int32_t)0x800CD526) & 0x8) HuPrcVSleep(rdram, ctx);"
 func = "func_80043A60_44660"
 before_vram = 0x80043B2C
 text = "{ void widescreen_board_shown(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0x10; widescreen_board_shown(rdram, ctx); *ctx = saved; }"
+
+# A faded model's part drawn twice, its depth and then its colour (src/game/faded_models.cpp says how): before the
+# queue's draw of a part (func_800319EC_325EC(model, node, place), the place in s1, which goes into a2 in the delay
+# slot), with its end in the hook at 0x800327C4 above.
+[[patches.hook]]
+func = "func_800322BC_32EBC"
+before_vram = 0x800327BC
+text = "{ int mp2_faded_draw_begin(uint8_t*, gpr, int32_t); void mp2_faded_draw_colour(uint8_t*); if (mp2_faded_draw_begin(rdram, ctx->r4, (int16_t)ctx->r5)) { gpr a0 = ctx->r4, a1 = ctx->r5; ctx->r6 = ctx->r17; func_800319EC_325EC(rdram, ctx); mp2_faded_draw_colour(rdram); ctx->r4 = a0; ctx->r5 = a1; } }"
+
+# Crane Game's beam lights the pipe with a decal over the pipe's whole model (src/game/crane_game_wash.cpp):
+# func_801082F4_151E14_CraneGame writes the decal's render mode with the command at 0x80108408, then draws each thing the
+# beam lights with func_8010887C in the loop that ends at 0x80108804, all into the list whose next command's place is at
+# s2. gEXSetDecalFront between.
+[[patches.hook]]
+func = "func_801082F4_151E14_CraneGame"
+before_vram = 0x8010840C
+text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_decal_front(rdram, ctx->r18, 1); }"
+
+[[patches.hook]]
+func = "func_801082F4_151E14_CraneGame"
+before_vram = 0x80108804
+text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_decal_front(rdram, ctx->r18, 0); }"
