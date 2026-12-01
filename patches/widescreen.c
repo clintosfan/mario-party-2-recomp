@@ -21,7 +21,10 @@
 // floor and sky three quarters as wide as the quarter, at its right side, with black at its left where the fence, drawn
 // in a later pass, went on across. The other quarters, and the first one's later models, were each in a pass of their
 // own already. A scene drawn at 4:3 (board_back.c) starts none, so its 3D stays inside 4:3, and nor does overlay 0x48's
-// camera, 8 pixels inside the screen at each side, which camera_view.c keeps at 4:3.
+// camera, 8 pixels inside the screen at each side, which camera_view.c keeps at 4:3. A view of a scene drawn at 4:3
+// whose side is cut exactly OVERSCAN in from the screen's, where the game cuts its cameras' outer sides (x 8, 312), is
+// drawn to the screen's side instead, as camera_view.c draws a camera cut OVERSCAN in all round in a 4:3 scene: what a
+// TV hid there, a wide window shows beside 4:3's edge, and the 3D ended 8 pixels short of it, dark strips beside it.
 //
 // Some of what the game draws in 2D, its sprites (SprDisp), it draws only where DispCheck finds them on the screen: a
 // corner of the sprite's quad (SprDispCheck's, in screen pixels) inside 320x240, or an edge across it. DispCheck here
@@ -256,6 +259,15 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
         return;
     }
 
+    // @recomp A view of a scene drawn at 4:3, at each side cut exactly OVERSCAN in from the screen's, to the screen's.
+    if (board_back_4x3()) {
+        if (left == OVERSCAN * 4) {
+            left = 0;
+        }
+        if (right == (SCREEN_WIDTH - OVERSCAN) * 4) {
+            right = SCREEN_WIDTH * 4;
+        }
+    }
     // @recomp Its 3D widened as its own, not fitted to 4:3 with what the frame drew before it.
     if (!board_back_4x3() && (left > OVERSCAN * 4 || right < (SCREEN_WIDTH - OVERSCAN) * 4)) {
         new_pass(gfx);
@@ -305,7 +317,8 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   screen's size. Stretched over a wide window, only the wall's middle was drawn, blank grey boxes beside it, and the
 //   targets bunched over the middle.
 // - 0x19, Bobsled Run: two views, one over the other, each a team's: the bottom one was widened nearly to the window's
-//   edges and the top one not, its walls ending at 4:3 over the frame's clear, a dark blue.
+//   edges and the top one not, its walls ending at 4:3 over the frame's clear, a dark blue. At 4:3, the top one ended
+//   8 pixels inside 4:3's sides too, where the game cuts it (x 8 to 312), and is drawn to them.
 // - 0x1B, Balloon Burst: each team's platform and its gauges are in a 2D picture of the screen's size, and the
 //   players stand on it in 3D. Stretched over a wide window, the platforms moved out from under the players.
 // - 0x18, Toad Bandstand: a stage of the screen's size, and past 4:3 the leaves around Toad, seen close as he conducts.
@@ -321,13 +334,15 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   past 4:3, the logs and spiked bars, was drawn over the black.
 // - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
 // - 0x2C, Tipsy Tourney: four quarters on a starry picture of the screen's size, and past it the boards' wooden frames
-//   over white.
+//   over white. At 4:3, the frames ended 8 pixels inside 4:3's sides, where the game cuts the quarters at their outer
+//   sides (x 8 and 312), and are drawn to them.
 // - 0x2E, Hexagon Heat: the lava's far edge is narrower than 4:3, and past 4:3 the lava's near part went on beside
 //   black corners as wide as the window.
 // - 0x38, Quicksand Cache: the rock ring around the sand is built about as wide as 4:3, its corners short of it.
 // - 0x39, Bowser's Big Blast: the room's side walls end at 4:3's edges.
 // - 0x3A, Torpedo Targets: two views, one over the other, each a team's: the bottom one was widened past 4:3 and the
-//   top one not, its subs drawn past its sides into the black.
+//   top one not, its subs drawn past its sides into the black. At 4:3, the top one ended 8 pixels inside 4:3's sides,
+//   where the game cuts both views (x 8 to 312), with dark strips beside it, and is drawn to them.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off are a 2D picture of the screen's size, and the sea
 //   the players swim in, tinted, and its rocks are 3D that ends at 4:3's edges. Stretched over a wide window, the
 //   picture's sea went on past them beside the water's tinted box. The rocks end 2 pixels short of 4:3's edges too,
