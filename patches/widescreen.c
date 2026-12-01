@@ -22,9 +22,9 @@
 // in a later pass, went on across. The other quarters, and the first one's later models, were each in a pass of their
 // own already. A scene drawn at 4:3 (board_back.c) starts none, so its 3D stays inside 4:3, and nor does overlay 0x48's
 // camera, 8 pixels inside the screen at each side, which camera_view.c keeps at 4:3. A view of a scene drawn at 4:3
-// whose side is cut exactly OVERSCAN in from the screen's, where the game cuts its cameras' outer sides (x 8, 312), is drawn
-// to the screen's side instead, as camera_view.c draws a camera cut OVERSCAN in all round in a 4:3 scene: what a TV hid
-// there, a wide window shows beside 4:3's edge, and the 3D ended 8 pixels short of it with dark strips beside it.
+// whose side is cut exactly OVERSCAN in from the screen's, where the game cuts its cameras' outer sides (x 8, 312), is
+// drawn to the screen's side instead, as camera_view.c draws a camera cut OVERSCAN in all round in a 4:3 scene: what a
+// TV hid there, a wide window shows beside 4:3's edge, and the 3D ended 8 pixels short of it with dark strips beside it.
 //
 // Some of what the game draws in 2D, its sprites (SprDisp), it draws only where DispCheck finds them on the screen: a
 // corner of the sprite's quad (SprDispCheck's, in screen pixels) inside 320x240, or an edge across it. DispCheck here
