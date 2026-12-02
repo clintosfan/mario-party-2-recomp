@@ -103,6 +103,11 @@ Game, open Mods and press Install Mods, or drop the file onto the window, or put
 on in the Mods list. The page in a browser loads no mods. How to make one, and what a mod can change:
 [mario-party-engine's docs/mods.md](https://github.com/n64hub/mario-party-engine/blob/main/docs/mods.md).
 
+## Thanks
+
+Thanks to [clintosfan](https://github.com/clintosfan) for testing it and reporting what they found, from split screens
+and scenes cut off at 4:3 in a wide window to flickering lights and a freeze on a black screen.
+
 ## License
 
 GPL-3.0 (`LICENSE`), as the recompilations it follows. The decomp in `lib/marioparty2` is its own project.
