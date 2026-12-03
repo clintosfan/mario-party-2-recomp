@@ -4,7 +4,7 @@
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
 // us.toml hooks, and the game's own Title Screen Background. The Graphics tab ends with the game's See-Through Models,
 // whether faded models and Crane Game's beam are drawn without their seams' lines (src/game/faded_models.cpp,
-// src/game/crane_game_wash.cpp).
+// src/game/crane_game_wash.cpp), then Texture Filtering (src/texture_filter.cpp in the engine).
 //
 // The title screen is one of the game's 2D background pictures (func_80050E00 loads one by its number) with the logo
 // and the copyright line painted in: picture 0x3E. Its opening, a stage whose curtain rises on a picture the view then
@@ -24,6 +24,7 @@
 #include "recompui/config.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
+#include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "marioparty2.h"
 
 namespace {
@@ -124,6 +125,7 @@ void marioparty2::init_config() {
                     std::memory_order_relaxed);
             }
         });
+    mp_texture_filter::add(graphics);
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
     recompui::config::finalize();
