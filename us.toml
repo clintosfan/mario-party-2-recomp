@@ -162,6 +162,32 @@ func = "func_8007A7FC_7B3FC"
 before_vram = 0x8007AFD4
 text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
+# A picture drawn behind the scene in strips (lib/mario-party-engine/src/hud.cpp, mp_hud_strips_picture_start): Grab
+# Bag's arena, the crowd, the ring and its floor, is a 320 by 240 picture of 48 strips five rows high, each loaded from
+# an image set at its own first row, grown up to five times its size as the camera zooms in. func_80104D8C_10E39C_GrabBag
+# draws it through the display list's pointer at 0x800FDBCC and returns at 0x801054CC, and
+# func_801054D4_10EAE4_GrabBag the ring's front rows again in front of the players, returning at 0x80105D3C. At any size
+# but its own a thin dark line ran across the window at many of its strips' edges; the engine joins them.
+[[patches.hook]]
+func = "func_80104D8C_10E39C_GrabBag"
+before_vram = 0x80104D8C
+text = "{ void mp_hud_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x80104D8C); }"
+
+[[patches.hook]]
+func = "func_80104D8C_10E39C_GrabBag"
+before_vram = 0x801054CC
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
+[[patches.hook]]
+func = "func_801054D4_10EAE4_GrabBag"
+before_vram = 0x801054D4
+text = "{ void mp_hud_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x801054D4); }"
+
+[[patches.hook]]
+func = "func_801054D4_10EAE4_GrabBag"
+before_vram = 0x80105D3C
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
 # Each frame's display list, with room for what the engine adds to it. func_8002F960_30560 sets aside one a frame (the
 # number of frames a byte at 0x800FDBCA), each of as many commands as its fourth argument (a u16 at 0x8010116E: 0x2004
 # at boot, 0x1000 on a board), from the game's heap, and puts their addresses at 0x800FD810, which the frame's start
