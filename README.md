@@ -95,6 +95,10 @@ Party recomps, and one for the title screen. Each is Original by default, which 
 - **Title Screen Background**, Seamless: once the opening's zoom ends, the title shows the picture it has after its
   logo appears, where the console shows a slightly different painting of the scene until then.
 
+Its Graphics tab ends with **Texture Filtering**, Original by default too. The game draws most of its sprites and
+backgrounds sharp, but some of them, and most 3D models, smoothed; Nearest draws every texture sharp, its pixels
+square, 3D models' too.
+
 ## Mods
 
 The desktop build loads N64Recomp mods (`.nrm`) made for it (`game_id = "marioparty2"`): in the launcher, before Start
