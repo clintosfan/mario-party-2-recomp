@@ -4,7 +4,7 @@
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
 // us.toml hooks. The Graphics tab ends with the game's See-Through Models,
 // whether faded models and Crane Game's beam are drawn without their seams' lines (src/game/faded_models.cpp,
-// src/game/crane_game_wash.cpp), then Texture Filtering (src/texture_filter.cpp in the engine).
+// src/game/crane_game_wash.cpp), then Input Lag (src/input_lag.cpp in the engine).
 
 #include <atomic>
 #include <filesystem>
@@ -14,7 +14,7 @@
 #include "recompui/config.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
-#include "../../lib/mario-party-engine/src/texture_filter.h"
+#include "../../lib/mario-party-engine/src/input_lag.h"
 #include "marioparty2.h"
 
 namespace {
@@ -75,7 +75,7 @@ void marioparty2::init_config() {
                     std::memory_order_relaxed);
             }
         });
-    mp_texture_filter::add(graphics);
+    mp_input_lag::add(graphics);
     recompui::config::create_sound_tab();
     recompui::config::create_mods_tab();
     recompui::config::finalize();
