@@ -168,6 +168,21 @@ text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr
 # draws it through the display list's pointer at 0x800FDBCC and returns at 0x801054CC, and
 # func_801054D4_10EAE4_GrabBag the ring's front rows again in front of the players, returning at 0x80105D3C. At any size
 # but its own a thin dark line ran across the window at many of its strips' edges; the engine joins them.
+# Lights Out's dark, a 320 by 240 picture of the black around the players' lights, drawn in front of the room's 3D in
+# strips ten rows high by func_8010335C_170CEC_LightsOut, through the display list's pointer whose address it takes in
+# a0 and holds in t6 to its return at 0x80103600 (lib/mario-party-engine's src/hud.cpp, mp_hud_front_picture_start, and
+# patches/widescreen.c's recomp_hud_front_pictures): held to 4:3 on the 3D, with its edges carried to the window's. It
+# stopped at 4:3's edges, the room lit past them.
+[[patches.hook]]
+func = "func_8010335C_170CEC_LightsOut"
+before_vram = 0x8010335C
+text = "{ void mp_hud_front_picture_start(uint8_t*, gpr); mp_hud_front_picture_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010335C_170CEC_LightsOut"
+before_vram = 0x80103600
+text = "{ void mp_hud_front_picture_end(uint8_t*, gpr); mp_hud_front_picture_end(rdram, ctx->r14); }"
+
 [[patches.hook]]
 func = "func_80104D8C_10E39C_GrabBag"
 before_vram = 0x80104D8C
