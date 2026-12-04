@@ -355,7 +355,7 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x09, 0x0A, 0x0E, 0x11, 0x17, 0x18, 0x19, 0x1B, 0x1D, 0x1E, 0x20,
+static const u8 overlays_4x3[] = { 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E, 0x20,
                                    0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
@@ -396,7 +396,7 @@ void widescreen_overlay(s32 overlay) {
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_halves = (overlay == 0x16) || (overlay == 0x1F);
-    scene_stacked = (overlay == 0x3A);
+    scene_stacked = (overlay == 0x0E) || (overlay == 0x19) || (overlay == 0x3A);
 }
 
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's
