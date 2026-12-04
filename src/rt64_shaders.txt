@@ -17,10 +17,9 @@
 # which go back to Rules Land: the board's results (0x70), where some minigames end, read a board the trip
 # never loaded. A plays them to their ends. Not recorded: the six duels, which pick among their board's spaces and so
 # play only from a board's own duel, Mini-Game Land, the Mini-Game Coaster, a party's setup, a board's ending and the
-# options. Eight shaders plays missed, one in the opening, one on Western Land, two of a board's background drawn as
-# quads (patches/background.c), two the play plan draws on its way to a board and two more it missed on a fresh
-# profile, are added to section 0 by hand. Flags follow settings (filtering, HDR, MSAA, upscaling), so a change to one
-# of those defaults means recording again.
+# options. Five shaders plays missed, of the black circles a board's event closes the picture with, which the computer
+# players' turn the recording plays on each board may not reach, are added to section 0 by hand. Flags follow
+# settings (filtering, HDR, MSAA, upscaling), so a change to one of those defaults means recording again.
 0c087009 00808cff fcffffff fffcf279 04cb540b
 005041c9 00800cff fcffffff fffdf6fb 0800000b
 005041c8 00800cff fcffffff fffdf6fb 0800000b
@@ -64,6 +63,11 @@
 00404241 00008cff fcff97ff ff2cfe7f 0ccb540b
 00404241 00008cff fcff97ff ff2cfe7f 0ccb760b
 00404241 00008cff fcff97ff ff2cfe7f 04cb760b
+004041fd 0000ac7f fcff97ff ff2cfe7f 0ccb5400
+00404245 00002cff fcff97ff ff2dfeff 04cb540b
+00404245 0000acff fcff97ff ff2cfe7f 04cb540b
+00404245 00002cff fcff97ff ff2dfeff 0ccb540b
+00404245 0000acff fcff97ff ff2cfe7f 0ccb540b
 section RulesBoard
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
