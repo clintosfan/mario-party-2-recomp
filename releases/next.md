@@ -2,7 +2,7 @@
 
 - Torpedo Targets fills a wide window: its two views, one over the other, now reach the window's sides, each seeing further to the sides, where they stayed at 4:3 with black bars on all four sides. At 4:3 the dark border around them is gone too.
 
-- Bobsled Run fills a wide window: both racing views, one over the other, now reach the window's sides, where the top one stopped at 4:3 over dark blue and the bottom one nearly reached them. At 4:3 the dark border around them is gone too.
+- Bobsled Run fills a wide window: both racing views, one over the other, now reach the window's sides, each seeing further to the sides, where they stayed at 4:3 with black bars on all four sides. At 4:3 the dark border around them is gone too.
 
 **Removed:**
 
