@@ -436,11 +436,12 @@ void widescreen_bumper_lava(omObjData* stage) {
 // from the screen's top about at 4:3's edges out to its sides lower down, and its narrowest across the screen, along
 // the top, is 1.3. A 16:9 window showed black in the corners past its sides, top left and top right. us.toml's hook
 // calls this each frame from the stage's frame function (func_801036B4_114B34_LavaTileIsle), which scrolls the lava's
-// textures and never writes its scale. The lava is widened only in a window wider than 4:3, so 4:3 shows it as the
-// game draws it, and the rocks keep their size and places.
+// textures; neither it nor the code that makes the stage writes the stage's scale. Being the first model, the lava takes
+// the object's scale, which the object manager copies onto it each frame (a write to the model's own is overwritten),
+// so the object's is widened. The lava is widened only in a window wider than 4:3, so 4:3 shows it as the game draws it,
+// and the rocks keep their size and places.
 void widescreen_lava_tile_lava(omObjData* stage) {
-    D_800FC834_FD434[stage->model[0]].scale.x =
-        (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.3f);
+    stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.3f);
 }
 
 // A board's opening (overlay 0x55), the parade under the board's name: Toad and the players run across the screen,
