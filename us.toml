@@ -89,7 +89,9 @@ text = "ctx->r2 = 0x005003C0;"
 # s5), with its width on the screen: its frame's width (a u16 at 0x4 of its frame, 12 bytes each, from the frames its
 # data at 0x84 points to, by its frame's index at 0x90) by its x scale (a float at 0x18), as SprDisp reads them; and
 # its x (a float at 0x4) and whether its PutSprite draws it as texture rectangles, which it cuts off at x 0 (none of
-# the sprite's flags at 0x24 for a matrix, 0x40000000, which SprDisp copies to 0x800ED6A0 for PutSprite to read).
+# the sprite's flags at 0x24 for a matrix, 0x40000000, which SprDisp copies to 0x800ED6A0 for PutSprite to read);
+# and its y (a float at 0x8, its centre) and height on the screen, its frame's height (a u16 at 0x6) by its y scale
+# (a float at 0x1C), since PutSprite cuts its rectangles off at y 0 too (mp_hud_sprite_lift_float).
 [[patches.hook]]
 func = "func_800600F8_60CF8"
 before_vram = 0x800600F8
@@ -108,7 +110,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 [[patches.hook]]
 func = "SprDisp"
 before_vram = 0x800849D4
-text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0); }"
+text = "{ void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x84, s); float height = 0.0f; if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x90, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); scale.u = (uint32_t)MEM_W(0x1C, s); height = MEM_HU(0x6, frame) * scale.f; } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach_float(uint8_t*, gpr, gpr, int32_t); int32_t rects = ((uint32_t)MEM_W(0x24, s) & 0x40000000) == 0; mp_hud_sprite_reach_float(rdram, ctx->r4, s + 4, rects); void mp_hud_sprite_lift_float(uint8_t*, gpr, gpr, float, int32_t); mp_hud_sprite_lift_float(rdram, ctx->r4, s + 8, height, rects); }"
 
 [[patches.hook]]
 func = "SprDisp"
@@ -153,6 +155,21 @@ text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr
 # draws it through the display list's pointer at 0x800FDBCC and returns at 0x801054CC, and
 # func_801054D4_10EAE4_GrabBag the ring's front rows again in front of the players, returning at 0x80105D3C. At any size
 # but its own a thin dark line ran across the window at many of its strips' edges; the engine joins them.
+# Lights Out's dark, a 320 by 240 picture of the black around the players' lights, drawn in front of the room's 3D in
+# strips ten rows high by func_8010335C_170CEC_LightsOut, through the display list's pointer whose address it takes in
+# a0 and holds in t6 to its return at 0x80103600 (lib/mario-party-engine's src/hud.cpp, mp_hud_front_picture_start, and
+# patches/widescreen.c's recomp_hud_front_pictures): held to 4:3 on the 3D, with its edges carried to the window's. It
+# stopped at 4:3's edges, the room lit past them.
+[[patches.hook]]
+func = "func_8010335C_170CEC_LightsOut"
+before_vram = 0x8010335C
+text = "{ void mp_hud_front_picture_start(uint8_t*, gpr); mp_hud_front_picture_start(rdram, ctx->r4); }"
+
+[[patches.hook]]
+func = "func_8010335C_170CEC_LightsOut"
+before_vram = 0x80103600
+text = "{ void mp_hud_front_picture_end(uint8_t*, gpr); mp_hud_front_picture_end(rdram, ctx->r14); }"
+
 [[patches.hook]]
 func = "func_80104D8C_10E39C_GrabBag"
 before_vram = 0x80104D8C
@@ -496,3 +513,20 @@ text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_de
 func = "func_801082F4_151E14_CraneGame"
 before_vram = 0x80108804
 text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_decal_front(rdram, ctx->r18, 0); }"
+
+# Input Lag (lib/mario-party-engine/src/input_lag.cpp), Reduced by default. func_8001CCDC_1D8DC, the graphics thread's
+# loop, starts a frame at its own tick: its top waits until the frame's retraces (the count at 0x800DEF60, 2) have come
+# since it last started (sltu v0, v0, v1 at 0x8001CD9C, the count in v1), counted apart from the main thread's tick, so
+# a frame's display lists could wait a retrace for it. Then it draws the frame and waits out the frame's other retraces
+# before it swaps it in: for (i = 1; i < the count; i++) osRecvMesg(retrace), its test at 0x8001CF60 (sltu v0, s0, v0,
+# the count in v0). At Reduced the count is 0 at both, so the loop takes a frame's display lists as soon as the game
+# sends them and swaps the frame in as soon as it is drawn; the main thread still paces the frames.
+[[patches.hook]]
+func = "func_8001CCDC_1D8DC"
+before_vram = 0x8001CD9C
+text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r3 = 0; }"
+
+[[patches.hook]]
+func = "func_8001CCDC_1D8DC"
+before_vram = 0x8001CF60
+text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 0; }"
