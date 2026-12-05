@@ -321,11 +321,6 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // - 0x0A, Rakin' 'Em In: the ground around the 3D table, the dark pit it stands in and four empty stumps, is a 2D
 //   picture of the screen's size, the stumps behind the players' at 4:3. Stretched over a wide window, the pit was
 //   nearly three times the table's width and the empty stumps stood out at the window's sides.
-// - 0x0E, Bowl Over: two views, one over the other, and a sky drawn as rectangles 320 wide behind the top one's 3D:
-//   the bottom view was widened past 4:3 and the top one's sky not, black beside it. Its cameras' scissors already
-//   span the screen (x 0 to 319, y 0 to 119 and 121 to 239, and a third of the whole screen), so they are widened
-//   whether or not it is kept here; let out, the top view's sky and the whole screen's stayed 4:3, and its 3D started
-//   at 4:3's left edge, stretched sideways, as the first camera in the clear's pass does (new_pass).
 // - 0x11, Move to the Music: the night sky, the moon and the towers are a 2D picture of the screen's size, and the 3D
 //   steps ran on past it over the black.
 // - 0x17, Archerival: the counter, the bushes and the brick wall the targets stand behind are a 2D picture of the
@@ -361,7 +356,7 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x09, 0x0A, 0x0E, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E, 0x20,
+static const u8 overlays_4x3[] = { 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E, 0x20,
                                    0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
