@@ -1,0 +1,1 @@
+- **Abandon Ship in a wide window:** in the finish shot the sky stopped a little short of the window's right edge, a dark blue strip down the right of the sky and through the sea. The game slides the sky a few pixels left as the camera follows the winner; the sky now reaches the edge.
