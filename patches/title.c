@@ -12,6 +12,14 @@
 // rest of the patch (the scenery round the cloud, and stray pixels of it the painting changed) is made clear, so the
 // picture shows there from the start, and kept clear as the wipe sets alpha there, so it uncovers only the logo's region.
 // Inside that region the pixels that don't differ take the picture's own colours, so its edge doesn't show.
+//
+// The game draws the patch in blocks of 32x16 texels, then a column of the 6 left at its right and a strip of the 2
+// left at its bottom, and loads each with a texel more to its right and below, for its filter's neighbours. Past the
+// patch's last column that texel is the next row's first, and past its last row it is whatever lies after the patch
+// in memory. At 1:1 on a console the filter never reaches it; drawn at the window's resolution (us.toml's
+// gEXForceUpscale2D), the bottom half of the patch's last row blends that memory in, a dotted line across the title
+// at its row 110. So each block's load and tile end at the patch's last row and column, and its tile clamps there,
+// as a console's tile with no mask does (title_patch_tiles).
 
 #include "patches.h"
 
@@ -165,4 +173,61 @@ void title_patch_cut(void) {
 // anew.
 void title_patch_forget(void) {
     cut_patch = NULL;
+}
+
+// Where the patch's blocks begin in the display list, from us.toml's hook after func_80104778_3D6C98_TitleScreenAndIntro's
+// set-up.
+static u32* tiles_from;
+
+void title_patch_tiles_begin(u32* dl) {
+    tiles_from = dl;
+}
+
+// From us.toml's hook at func_80104778_3D6C98_TitleScreenAndIntro's end, with the display list's end: each block's
+// LoadTile and SetTileSize (its texture image's place in the patch says which block) cut at the patch's last row and
+// column, and its tile (G_SETTILE of tile 0, the one its rectangle draws with) clamped at them.
+void title_patch_tiles(u32* end) {
+    u32* g;
+    s32 row = -1, col = -1;
+
+    if ((tiles_from == NULL) || (PATCH == NULL) || (PATCH_W != PATCH_WIDTH) || (PATCH_H != PATCH_HEIGHT) ||
+        (end <= tiles_from) || (end - tiles_from > 0x4000)) {
+        tiles_from = NULL;
+        return;
+    }
+    for (g = tiles_from; g < end; g += 2) {
+        u32 w0 = g[0], w1 = g[1];
+        switch (w0 >> 24) {
+            case 0xFD: { // G_SETTIMG
+                s32 at = ((u8*)w1 - PATCH) / 4;
+                if (((u8*)w1 >= PATCH) && (at < PATCH_WIDTH * PATCH_HEIGHT)) {
+                    row = at / PATCH_WIDTH;
+                    col = at % PATCH_WIDTH;
+                } else {
+                    row = col = -1;
+                }
+                break;
+            }
+            case 0xF5: // G_SETTILE: tile 0's S and T clamped
+                if ((row >= 0) && (((w1 >> 24) & 7) == 0)) {
+                    g[1] = w1 | (2 << 18) | (2 << 8);
+                }
+                break;
+            case 0xF4: // G_LOADTILE
+            case 0xF2: // G_SETTILESIZE
+                if (row >= 0) {
+                    u32 lrs = (w1 >> 12) & 0xFFF, lrt = w1 & 0xFFF;
+                    u32 max_s = (u32)(PATCH_WIDTH - 1 - col) << 2, max_t = (u32)(PATCH_HEIGHT - 1 - row) << 2;
+                    if (lrs > max_s) {
+                        lrs = max_s;
+                    }
+                    if (lrt > max_t) {
+                        lrt = max_t;
+                    }
+                    g[1] = (w1 & 0xFF000000) | (lrs << 12) | lrt;
+                }
+                break;
+        }
+    }
+    tiles_from = NULL;
 }
