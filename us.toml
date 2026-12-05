@@ -465,6 +465,31 @@ text = "{ void mp_model_pop(uint8_t*, gpr); void mp2_faded_draw_end(uint8_t*); m
 # walk. Untagged, RT64 paired them by its guess, and the frames between showed the ice floor and walls with dark gaps
 # at their seams. mp_model_course as the draw starts, with the camera (a u8 at 0x800F9914), and mp_model_course_end as
 # it returns.
+# A cell going out of view queued again for one frame, so the frames between still draw it where they still look
+# (mario-party-engine's src/model_ids.cpp says why): the scene's draw is func_8002E544_2F144 (Bobsled Run, Bumper
+# Balls, func_80018E78_19A78's and func_80018F58_19B58's scenes) or func_8002EDA8_2F9A8 (Day at the Races, Filet
+# Relay), each queuing the cells near the camera's view through func_80031FD8_32BD8, all at one matrix.
+# func_80031FD8_32BD8 tells the engine each cell as it starts (mp_model_course_cell: its model a0, part a1, matrix a2,
+# sort matrix a3, and the draw's sp, as a3 is on the draw's stack: sp + 0x28 or 0x68, or 0x10), and before its return
+# (at the lw of ra, sp still the draw's) each draw queues again through func_80031FD8_32BD8 the cells
+# mp_model_course_left gives it, its registers kept around, while the cell's layer of the queue (its model's byte at 0)
+# is under three quarters full (0x80102758, its s16 count; 0x800CA080, its u8 size): the models queued after the
+# course keep a quarter of it. The frame's number is at 0x800FDC98.
+[[patches.hook]]
+func = "func_80031FD8_32BD8"
+before_vram = 0x80031FD8
+text = "{ void mp_model_course_cell(uint8_t*, gpr, int32_t, gpr, gpr, gpr); mp_model_course_cell(rdram, ctx->r4, (int16_t)ctx->r5, ctx->r6, ctx->r7, ctx->r29); }"
+
+[[patches.hook]]
+func = "func_8002E544_2F144"
+before_vram = 0x8002EBC0
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800FDC98), cell); i++) { uint32_t layer = MEM_BU(0, cell[0]); if ((int16_t)MEM_H(0, (gpr)(int32_t)(0x80102758 + 2 * layer)) * 4 >= MEM_BU(0, (gpr)(int32_t)(0x800CA080 + layer)) * 3) continue; ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_80031FD8_32BD8(rdram, ctx); *ctx = saved; } }"
+
+[[patches.hook]]
+func = "func_8002EDA8_2F9A8"
+before_vram = 0x8002F16C
+text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800FDC98), cell); i++) { uint32_t layer = MEM_BU(0, cell[0]); if ((int16_t)MEM_H(0, (gpr)(int32_t)(0x80102758 + 2 * layer)) * 4 >= MEM_BU(0, (gpr)(int32_t)(0x800CA080 + layer)) * 3) continue; ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_80031FD8_32BD8(rdram, ctx); *ctx = saved; } }"
+
 [[patches.hook]]
 func = "func_800286FC_292FC"
 before_vram = 0x80028BA0
