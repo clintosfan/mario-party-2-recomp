@@ -127,6 +127,15 @@ func = "func_80107EAC_1B153C_SkyPilots"
 before_vram = 0x801082A4
 text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)ctx->r16, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x68, 0x80); }"
 
+# Bowl Over's black line between its two views, over the window as Sky Pilots' strip is: func_80102800_13CB90_BowlOver
+# makes it, 40 basic sprites of one picture 8 wide (their indexes s16s at 0x80109EF8), each at x 8 times its place, from
+# the screen's left edge to 4 short of its right, and moves them down with the top view's bottom edge as it opens. The
+# hook is just after that loop. Nothing is drawn over the line, so no rows are given.
+[[patches.hook]]
+func = "func_80102800_13CB90_BowlOver"
+before_vram = 0x80102DE0
+text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)MEM_H(0, (gpr)(int32_t)0x80109EF8), (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0, 0); }"
+
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
 # each covering the screen's whole width, through the display list's pointer at 0x800FDBCC, and returns at 0x8007AFD4.
@@ -179,6 +188,20 @@ text = "{ void mp_hud_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_stri
 [[patches.hook]]
 func = "func_801054D4_10EAE4_GrabBag"
 before_vram = 0x80105D3C
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
+# Bowl Over's backdrop, the sky and canyon behind both its views, is a 320 by 240 picture drawn in strips the same way,
+# from the scene's draw callback func_80105EE4_140274_BowlOver (returning at 0x801063C4), whose rectangles end at x 318,
+# under a scissor to 319: RT64 stretches only one reaching the scissor's right edge, so with the minigame's views
+# widened it stayed 4:3, black beside it. mp_hud_wide_strips_picture_start stretches it over the window.
+[[patches.hook]]
+func = "func_80105EE4_140274_BowlOver"
+before_vram = 0x80105EE4
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x80105EE4); }"
+
+[[patches.hook]]
+func = "func_80105EE4_140274_BowlOver"
+before_vram = 0x801063C4
 text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
 # Each frame's display list, with room for what the engine adds to it. func_8002F960_30560 sets aside one a frame (the
