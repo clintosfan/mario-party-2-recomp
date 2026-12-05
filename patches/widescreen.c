@@ -86,6 +86,9 @@ extern Camera* D_800C9B80_CA780;
 static f32 scene_wider = 1.0f;
 
 void mp_model_camera(s32 camera, Mtx* view, Mtx* projection);
+// Whether the minigame draws pictures as wide as the screen in front of its 3D (lib/mario-party-engine's src/hud.cpp):
+// held to 4:3 with their edges carried to the window's, not stretched across it.
+void recomp_hud_front_pictures(s32 on);
 // The frame being built, of FRAMES.
 extern s16 D_800FFFD6_100BD6;
 
@@ -377,6 +380,12 @@ typedef struct {
     f32 widest;
 } ShortScene;
 
+// The minigame that draws pictures as wide as the screen in front of its widened 3D (recomp_hud_front_pictures): 0x15,
+// Lights Out, its room's front railing and dark lower corners, a sprite, and in its dark the black around the players'
+// lights (func_8010335C_170CEC_LightsOut, hooked in us.toml). Stretched across a 16:9 window the railing was wider than
+// the room's 3D, a grey copy of it at 4:3's width showing through below it, and the dark stopped at 4:3's edges.
+#define FRONT_PICTURES_OVERLAY 0x15
+
 static const ShortScene short_scenes[] = {
     { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x2A, 1.65f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
@@ -400,6 +409,7 @@ void widescreen_overlay(s32 overlay) {
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_halves = (overlay == 0x16) || (overlay == 0x1F);
     scene_stacked = (overlay == 0x19) || (overlay == 0x3A);
+    recomp_hud_front_pictures(overlay == FRONT_PICTURES_OVERLAY);
 }
 
 // The seas of short_scenes that are widened in x so that they reach a wide window's edges (lib/mario-party-engine's
