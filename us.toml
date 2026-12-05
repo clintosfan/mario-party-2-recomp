@@ -330,6 +330,13 @@ func = "func_80103430_211DD0_BumperBalls"
 before_vram = 0x80103494
 text = "{ void widescreen_bumper_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; widescreen_bumper_lava(rdram, ctx); *ctx = saved; }"
 
+# Lava Tile Isle's lava widened to a wide window's edges (patches/widescreen.c, widescreen_lava_tile_lava): the stage's
+# frame function, with the stage's object in a0, each frame. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_801036B4_114B34_LavaTileIsle"
+before_vram = 0x801036B4
+text = "{ void widescreen_lava_tile_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_lava_tile_lava(rdram, ctx); *ctx = saved; }"
+
 # A board's opening parade turning back past a wide window's edges (patches/widescreen.c, widescreen_parade): its
 # places moved out as func_80102B58_361A48_name_55 starts, before it starts the processes that read them.
 [[patches.hook]]
