@@ -164,6 +164,20 @@ func = "func_801054D4_10EAE4_GrabBag"
 before_vram = 0x80105D3C
 text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
+# Bowl Over's backdrop, the sky behind its top view, is a 320 by 240 picture drawn in strips the same way, from the
+# scene's draw callback func_80105EE4_140274_BowlOver (returning at 0x801063C4), whose rectangles end at x 319: RT64
+# stretches only one reaching the scissor's right edge, so with the minigame's views widened it stayed 4:3, black
+# beside it. mp_hud_wide_strips_picture_start stretches it over the window.
+[[patches.hook]]
+func = "func_80105EE4_140274_BowlOver"
+before_vram = 0x80105EE4
+text = "{ void mp_hud_wide_strips_picture_start(uint8_t*, gpr, uint32_t); mp_hud_wide_strips_picture_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x80105EE4); }"
+
+[[patches.hook]]
+func = "func_80105EE4_140274_BowlOver"
+before_vram = 0x801063C4
+text = "{ void mp_hud_view_picture_end(uint8_t*, gpr); mp_hud_view_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
 # Each frame's display list, with room for what the engine adds to it. func_8002F960_30560 sets aside one a frame (the
 # number of frames a byte at 0x800FDBCA), each of as many commands as its fourth argument (a u16 at 0x8010116E: 0x2004
 # at boot, 0x1000 on a board), from the game's heap, and puts their addresses at 0x800FD810, which the frame's start
