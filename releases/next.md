@@ -1,1 +1,5 @@
-- **Abandon Ship in a wide window:** in the finish shot the sky stopped a little short of the window's right edge, a dark blue strip down the right of the sky and through the sea. The game slides the sky a few pixels left as the camera follows the winner; the sky now reaches the edge.
+**Fixed:**
+
+- **Bobsled Run at wide aspect ratios (Expand):** the progress bar between the two views stopped at the 4:3 bounds, with dark gaps at its left and right. It now spans the whole window, with the finish line, the flag and the racers' icons placed along it in proportion; 4:3 is unchanged ([#201](https://github.com/n64hub/mario-party-2-recomp/issues/201)).
+- **Sky Pilots at wide aspect ratios (Expand):** a white band ran along the bottom edge under the lower view, and one team's heads sat beside their cart on the cloud strip in the middle. The lower view now reaches the window's bottom, and both teams' heads ride on their carts ([#198](https://github.com/n64hub/mario-party-2-recomp/issues/198)).
+- **Abandon Ship in a wide window:** in the finish shot the sky stopped a little short of the window's right edge, leaving a dark blue strip down the right of the sky and through the sea. The game slides the sky a few pixels left as the camera follows the winner; the sky now reaches the edge ([#193](https://github.com/n64hub/mario-party-2-recomp/issues/193)).
