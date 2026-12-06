@@ -100,7 +100,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   a scene `patches/widescreen.c` lists as drawn at 4:3 (Crazy Cutters and twenty-two more minigames), black drawn over
   the window's sides at each frame's end (`us.toml`, the engine's `src/wipe.cpp`). A minigame whose 3D ends short of a
   wide window's edges (Bumper Balls' lava, Sneak 'n' Snore's walls) is drawn no wider than where it ends,
-  `patches/widescreen.c`'s second list, with black bars only past that.
+  `patches/widescreen.c`'s second list, with black bars only past that. One whose ground is a model that ends short of
+them (Day at the Races' lawn) has the model's edge vertices moved out, their texture repeated on, its art kept as drawn.
 - **Saves.** EEPROM, 4 Kbit. `main.cpp` declares `SaveType::Eep4k`; the runtime keeps it in `saves/`.
 - **Input.** RecompFrontend's default bindings. Keyboard: WASD the stick, Space A, Left Shift B, Q Z, R R, E L,
   Enter Start, the arrows the C buttons.

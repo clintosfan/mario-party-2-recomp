@@ -465,6 +465,121 @@ void widescreen_lava_tile_lava(omObjData* stage) {
     stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.3f);
 }
 
+// Day at the Races' lawn (overlay 0x0B, file 0x1B0000), the first of the 30 objects its stage is made of
+// (func_80103368_126B48_DayAtTheRaces, from a table at 0x8010A060; the objects at the pointer at 0x8010AC10), a striped
+// field under the track, 2300 by 1150 at the object's scale, -524 to 1800 along the track and -721 to 424 across it. A
+// wide window showed the frame's clear past its edges: past the far side in the top right of the opening's view and
+// behind the start, the top left, as the race starts (where 4:3 shows a sliver of it too). The lawn can't be widened by
+// its scale: its start's and goal's star emblems are in it, and its stripes, and both came out visibly wider. So its
+// outermost vertices, of the cells along its four edges, are moved out 6000 (1500 at its scale), their texture
+// coordinates on at their cells' rate, its texture repeated across what it gains: the stripes go on as they are, the
+// emblems and the cells inside keep theirs, and its edges are out of sight in a window as wide as 32:9 as the race is
+// seen. Its 115 vertices are in the model's data, the pointer at 0x40 of what the model instance's at 0x64 points to,
+// their count at 0x14; the moves are made only where those are as the game loads them, and undone in a window no
+// wider than 4:3, which shows the lawn as the game draws it. us.toml's hook calls this each frame from the frame
+// function of the stage's fourth object (func_80102850_126030_DayAtTheRaces), which runs for as long as it plays.
+typedef struct {
+    s16 ob[3];
+    u16 flag;
+    s16 tc[2];
+    u8 cn[4];
+} LawnVtx;
+
+typedef struct {
+    u8 index;
+    s16 game[4];  // x, z, s, t as the game loads them
+    s16 wide[4];  // and moved out
+} LawnEdge;
+
+#define LAWN_VERTICES 115
+
+static const LawnEdge lawn_edges[] = {
+    { 0, { 6097, 1696, 292, 28 }, { 6097, 7696, 292, -6765 } },
+    { 1, { 7200, 1696, 2060, 28 }, { 13200, 7696, 11677, -6765 } },
+    { 2, { 7200, -999, 2060, 3079 }, { 13200, -999, 11677, 3079 } },
+    { 4, { -1048, -2884, 1156, 1024 }, { -1048, -8884, 1156, 3704 } },
+    { 5, { -2097, -2884, 0, 1024 }, { -8097, -8884, -6612, 3704 } },
+    { 6, { -2097, -999, 0, 182 }, { -8097, -999, -6612, 182 } },
+    { 9, { -2097, -999, -33, 3069 }, { -8097, -999, -9047, 3069 } },
+    { 10, { -2097, 1696, -33, -1 }, { -8097, 7696, -9047, -6836 } },
+    { 11, { -1048, 1696, 1543, -1 }, { -1048, 7696, 1543, -6836 } },
+    { 12, { 0, 1696, 49, -1 }, { 0, 7696, 49, -6836 } },
+    { 13, { 999, 1696, 1988, -1 }, { 999, 7696, 1988, -6830 } },
+    { 15, { -1048, 1696, 519, -1 }, { -1048, 7696, 519, -6836 } },
+    { 16, { 0, 1696, 2097, -1 }, { 0, 7696, 2097, -6836 } },
+    { 19, { 4999, 1696, 1596, 28 }, { 4999, 7696, 1596, -6765 } },
+    { 23, { 3996, 1696, 963, -22 }, { 3996, 7696, 963, -7247 } },
+    { 28, { 4999, 1696, 572, 28 }, { 4999, 7696, 572, -6765 } },
+    { 29, { 6097, 1696, 2340, 28 }, { 6097, 7696, 2340, -6765 } },
+    { 31, { 7200, -999, 2048, 182 }, { 13200, -999, 8641, 182 } },
+    { 32, { 7200, -2884, 2048, 1024 }, { 13200, -8884, 8641, 3704 } },
+    { 33, { 6097, -2884, 836, 1024 }, { 6097, -8884, 836, 3704 } },
+    { 34, { 999, -2884, 1365, 1024 }, { 999, -8884, 1365, 3704 } },
+    { 35, { 0, -2884, 264, 1024 }, { 0, -8884, 264, 3704 } },
+    { 38, { 999, -2884, 341, 1024 }, { 999, -8884, 341, 3704 } },
+    { 43, { 3996, -2884, 2620, 1024 }, { 3996, -8884, 2620, 3704 } },
+    { 44, { 2997, -2884, 1519, 1024 }, { 2997, -8884, 1519, 3704 } },
+    { 47, { 0, -2884, 1288, 1024 }, { 0, -8884, 1288, 3704 } },
+    { 48, { -1048, -2884, 132, 1024 }, { -1048, -8884, 132, 3704 } },
+    { 51, { 4999, -2884, 1673, 1024 }, { 4999, -8884, 1673, 3704 } },
+    { 52, { 3996, -2884, 572, 1024 }, { 3996, -8884, 572, 3704 } },
+    { 53, { 6097, -2884, 1860, 1024 }, { 6097, -8884, 1860, 3704 } },
+    { 54, { 4999, -2884, 649, 1024 }, { 4999, -8884, 649, 3704 } },
+    { 66, { 3996, -2884, 572, 1024 }, { 3996, -8884, 572, 3704 } },
+    { 68, { 3996, 1696, -10, 28 }, { 3996, 7696, -10, -6759 } },
+    { 69, { 4999, 1696, 1596, 28 }, { 4999, 7696, 1596, -6765 } },
+    { 73, { 0, 1696, 49, -1 }, { 0, 7696, 49, -6836 } },
+    { 76, { 999, 1696, 5, -22 }, { 999, 7696, 5, -7247 } },
+    { 81, { 999, 1696, 5, -22 }, { 999, 7696, 5, -7247 } },
+    { 82, { 2497, 1696, 2532, -22 }, { 2497, 7696, 2532, -7247 } },
+    { 87, { 2497, 1696, 484, -22 }, { 2497, 7696, 484, -7247 } },
+    { 88, { 3996, 1696, 3011, -22 }, { 3996, 7696, 3011, -7247 } },
+    { 103, { 1998, -2884, 1442, 1024 }, { 1998, -8884, 1442, 3704 } },
+    { 104, { 999, -2884, 341, 1024 }, { 999, -8884, 341, 3704 } },
+    { 105, { 2997, -2884, 1519, 1024 }, { 2997, -8884, 1519, 3704 } },
+    { 106, { 1998, -2884, 418, 1024 }, { 1998, -8884, 418, 3704 } },
+};
+
+#define LAWN_EDGES (sizeof(lawn_edges) / sizeof(lawn_edges[0]))
+
+// Whether vertex v is as the table has it, the game's (0) or moved out (1).
+static s32 lawn_vertex_is(LawnVtx* v, const s16* at) {
+    return (v->ob[0] == at[0]) && (v->ob[2] == at[1]) && (v->tc[0] == at[2]) && (v->tc[1] == at[3]);
+}
+
+void widescreen_races_lawn(void) {
+    omObjData** objects = *(omObjData***)0x8010AC10;
+    u8* data;
+    LawnVtx* vertices;
+    s32 wide = mp_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    u32 i;
+
+    if ((objects == NULL) || (objects[0] == NULL) || (objects[0]->model == NULL)) {
+        return;
+    }
+    data = *(u8**)((u8*)&D_800FC834_FD434[objects[0]->model[0]] + 0x64);
+    if ((data == NULL) || (*(u16*)(data + 0x14) != LAWN_VERTICES)) {
+        return;
+    }
+    vertices = *(LawnVtx**)(data + 0x40);
+    for (i = 0; i < LAWN_EDGES; i++) {
+        LawnVtx* v = &vertices[lawn_edges[i].index];
+
+        if (!lawn_vertex_is(v, lawn_edges[i].game) && !lawn_vertex_is(v, lawn_edges[i].wide)) {
+            return;
+        }
+    }
+    for (i = 0; i < LAWN_EDGES; i++) {
+        LawnVtx* v = &vertices[lawn_edges[i].index];
+        const s16* to = wide ? lawn_edges[i].wide : lawn_edges[i].game;
+
+        v->ob[0] = to[0];
+        v->ob[2] = to[1];
+        v->tc[0] = to[2];
+        v->tc[1] = to[3];
+    }
+}
+
 // A board's opening (overlay 0x55), the parade under the board's name: Toad and the players run across the screen,
 // off at one side, and come back in the board's costumes, each to a spot in a line and then off at the other side
 // (func_80102B58_361A48_name_55 starts a process for each: Toad's func_80102F34_361E24_name_55 and the players'

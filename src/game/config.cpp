@@ -15,6 +15,7 @@
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
+#include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "marioparty2.h"
 
 namespace {
@@ -52,6 +53,7 @@ void marioparty2::init_config() {
     mp_board_options::add(general);
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
+    mp_texture_filter::default_nearest(graphics);
     graphics.add_enum_option(
         see_through_models_option,
         "See-Through Models",
