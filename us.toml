@@ -121,12 +121,14 @@ text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r
 # Sky Pilots' strip of clouds between its two views, over the window (lib/mario-party-engine/src/hud.cpp says how,
 # mp_hud_bar_float): func_80107EAC_1B153C_SkyPilots makes it, ten basic sprites (0x24 bytes each, their table's address
 # at 0x800F93FC) of one picture at y 0x78, from x 8 to 296, each one's index in turn in s0, and after them its finish
-# post (y 0x71) and its teams' icons (y 0x70 and 0x74) over it. The hook is just after the tiles' loop, with the last
-# tile's index in s0. The post and the icons are on the screen's rows 0x68 up to 0x80, between the views' HUDs.
+# post (y 0x71) and its teams' carts over it. The hook is just after the tiles' loop, with the last tile's index in s0.
+# Each frame func_80102D68_1AC3F8_SkyPilots puts a team's cart at y 0x6F or 0x73 and its two players' heads 8 above it,
+# at 0x67 or 0x6B: the post, the carts and the heads are on the screen's rows 0x60 up to 0x80, between the views' HUDs.
+# From row 0x68, the first team's heads stayed in 4:3 while their cart went across the window with the strip.
 [[patches.hook]]
 func = "func_80107EAC_1B153C_SkyPilots"
 before_vram = 0x801082A4
-text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)ctx->r16, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x68, 0x80); }"
+text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)ctx->r16, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x60, 0x80); }"
 
 # Bowl Over's black line between its two views, over the window as Sky Pilots' strip is: func_80102800_13CB90_BowlOver
 # makes it, 40 basic sprites of one picture 8 wide (their indexes s16s at 0x80109EF8), each at x 8 times its place, from
