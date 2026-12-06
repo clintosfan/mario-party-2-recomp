@@ -349,6 +349,13 @@ func = "func_801036B4_114B34_LavaTileIsle"
 before_vram = 0x801036B4
 text = "{ void widescreen_lava_tile_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_lava_tile_lava(rdram, ctx); *ctx = saved; }"
 
+# Day at the Races' lawn carried on past a wide window's edges (patches/widescreen.c, widescreen_races_lawn): the frame
+# function of the stage's fourth object, each frame of the race. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80102850_126030_DayAtTheRaces"
+before_vram = 0x80102850
+text = "{ void widescreen_races_lawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_races_lawn(rdram, ctx); *ctx = saved; }"
+
 # A board's opening parade turning back past a wide window's edges (patches/widescreen.c, widescreen_parade): its
 # places moved out as func_80102B58_361A48_name_55 starts, before it starts the processes that read them.
 [[patches.hook]]
