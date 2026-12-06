@@ -573,3 +573,14 @@ text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r3 = 
 func = "func_8001CCDC_1D8DC"
 before_vram = 0x8001CF60
 text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 0; }"
+
+# Shy Guy Says' Lakitu, who glides across the sky as the round's time runs out: func_801088EC_24C1FC_ShyGuySays puts
+# his sprite at y 32 and x 320 times the time gone over the round's time (that product in f0, its truncation in a2 for
+# SprPosSet), so his centre goes from 4:3's left edge to its right, and hides him when the time is up. A window wider
+# than 4:3 showed him appear and vanish inside its sky. His x is spread from the screen's middle by as much wider than
+# 4:3 as the picture is (lib/mario-party-engine's mp_picture_widening, 1 at 4:3), so his centre goes from the window's
+# left edge to its right in the same time; DispCheck (patches/widescreen.c) keeps a sprite that far out.
+[[patches.hook]]
+func = "func_801088EC_24C1FC_ShyGuySays"
+before_vram = 0x80108980
+text = "{ float mp_picture_widening(void); ctx->r6 = (gpr)(int32_t)(int16_t)(int32_t)(160.0f + (ctx->f0.fl - 160.0f) * mp_picture_widening()); }"
