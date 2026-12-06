@@ -375,6 +375,8 @@ static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x1
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
 //   grass's colour, widescreen_mecha_marathon_clear).
+// - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
+//   it plays (widescreen_totem_canyon).
 // - 0x2A, Bumper Balls: the lava's far edge, 1.65, the lava widened past it as it plays (widescreen_bumper_lava).
 // - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
 // - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey.
@@ -391,7 +393,7 @@ typedef struct {
 #define FRONT_PICTURES_OVERLAY 0x15
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x2A, 1.65f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
+    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2A, 1.65f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
 void widescreen_overlay(s32 overlay) {
@@ -438,6 +440,16 @@ extern ModelInstance* D_800FC834_FD434;
 // each frame, not a model of its own to scale.
 void widescreen_bumper_lava(omObjData* stage) {
     D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.65f);
+}
+
+// Totem Pole Pound's canyon (overlay 0x29, file 0x390001), the stage's second model, its ground and the tan rock walls
+// at its sides (func_80105558_20F4A8_TotemPolePound makes it, after the sky's picture, file 0x390000): the walls end at
+// 1.8, the right one's top and the left one's foot, and a window wider than that showed the sky's picture past them.
+// The poles and the players are objects of their own and keep their size and places; the walls move out with the
+// canyon, a little wider. us.toml's hook calls this each frame as the stage's frame function starts
+// (func_80105368_20F2B8_TotemPolePound), which never writes its scale.
+void widescreen_totem_canyon(omObjData* stage) {
+    D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.8f);
 }
 
 // Lava Tile Isle's lava (overlay 0x08), the same file (0x3A000C) as Bumper Balls', the stage's first model, its rocks

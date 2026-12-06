@@ -342,6 +342,13 @@ func = "func_80103430_211DD0_BumperBalls"
 before_vram = 0x80103494
 text = "{ void widescreen_bumper_lava(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; widescreen_bumper_lava(rdram, ctx); *ctx = saved; }"
 
+# Totem Pole Pound's canyon widened to a wide window's edges (patches/widescreen.c, widescreen_totem_canyon): the
+# stage's frame function, with the stage's object in a0, each frame. The game's registers are kept around the call.
+[[patches.hook]]
+func = "func_80105368_20F2B8_TotemPolePound"
+before_vram = 0x80105368
+text = "{ void widescreen_totem_canyon(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_totem_canyon(rdram, ctx); *ctx = saved; }"
+
 # Lava Tile Isle's lava widened to a wide window's edges (patches/widescreen.c, widescreen_lava_tile_lava): the stage's
 # frame function, with the stage's object in a0, each frame. The game's registers are kept around the call.
 [[patches.hook]]
