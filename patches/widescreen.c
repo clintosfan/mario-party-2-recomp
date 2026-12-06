@@ -13,8 +13,8 @@
 // sides, the 3D seeing further to each side, the lines between them and above and below them the game's, and so does
 // the winner's view as it grows over the others at the end and once it fills the margin, and so do the two halves of
 // Filet Relay and Dungeon Dash, side by side, each from the window's side to its centre, and so do the two views of
-// Torpedo Targets and of Bobsled Run, one over the other (stacked_view), each from side to side and from the line
-// between them to the window's top or bottom. Any other keeps the game's
+// Torpedo Targets, Bobsled Run and Sky Pilots, one over the other (stacked_view), each from side to side and from the
+// line between them to the window's top or bottom. Any other keeps the game's
 // scissor as it writes it, and, but for a cut of nearly the whole screen's width (OVERSCAN), starts a pass of RT64's
 // own (new_pass). RT64 widens a 3D view with the window only where it spans the width of all that the pass it is drawn
 // in draws, and the frame's first pass holds the clear of the whole screen to the background's colour
@@ -118,17 +118,23 @@ static s32 scene_halves = FALSE;
 // screen's size moved up or down by 60 pixels, and Bobsled Run's (0x19), x 8 to 312, y 8 to 112 and 128 to 232, its
 // race's progress bar drawn over the band between them, inside 4:3. A TV's overscan hid the 8 pixels at the screen's
 // sides, top and bottom, and a window showed them as black round the views; at a wide window Bobsled Run's bottom view
-// was widened nearly to the window's edges and its top one not, its walls ending at 4:3 over the frame's clear.
+// was widened nearly to the window's edges and its top one not, its walls ending at 4:3 over the frame's clear. And Sky
+// Pilots' (0x1C), x 0 to 320, y 0 to 115 and 124 to 232, its strip of clouds between them: its bottom view stopped 8
+// pixels short of the screen's bottom, where a TV's overscan hid the frame's clear, a white band under it at the
+// window's bottom edge.
 static s32 scene_stacked = FALSE;
 
 // A view of a scene split one over the other (scene_stacked), its scissor in whole pixels: its sides, OVERSCAN in from
-// the screen's, at the screen's, and its outer edge, OVERSCAN in from the screen's top or bottom, at that, so that it is
-// widened as a camera of the whole screen is (camera_view.c), its 3D seeing further to each side and up or down to the
-// window's edge, its viewport already reaching past them. The line between the views, Torpedo Targets' y 119 to 121
-// and Bobsled Run's 112 to 128, is the game's.
+// the screen's or at them, at the screen's, and its outer edge, OVERSCAN in from the screen's top or bottom, at that, so
+// that it is widened as a camera of the whole screen is (camera_view.c), its 3D seeing further to each side and up or
+// down to the window's edge, its viewport already reaching past them. The line between the views, Torpedo Targets'
+// y 119 to 121, Bobsled Run's 112 to 128 and Sky Pilots' 115 to 124, is the game's.
 static s32 stacked_view(Camera* camera, s32* left, s32* top, s32* right, s32* bottom) {
-    if (!scene_stacked || (fixed(camera->scissor[0]) != OVERSCAN * 4) ||
-        (fixed(camera->scissor[2]) != (SCREEN_WIDTH - OVERSCAN) * 4)) {
+    s32 game_left = fixed(camera->scissor[0]);
+    s32 game_right = fixed(camera->scissor[2]);
+
+    if (!scene_stacked || !(((game_left == OVERSCAN * 4) && (game_right == (SCREEN_WIDTH - OVERSCAN) * 4)) ||
+                            ((game_left == 0) && (game_right == SCREEN_WIDTH * 4)))) {
         return FALSE;
     }
     *left = 0;
@@ -253,14 +259,14 @@ RECOMP_PATCH void func_8002064C_2124C(s16 index, Gfx** gfx) {
     s32 bottom = fixed(camera->scissor[3]);
     s32 margin_left, margin_right, stacked[4];
 
-    // @recomp The whole screen, or the border, to the window's edges.
-    if (widened(camera)) {
-        camera_view_scissor(gfx, left >> 2, top >> 2, right >> 2, bottom >> 2);
-        return;
-    }
     // @recomp A view of two one over the other to the window's sides, and its outer edge to the window's top or bottom.
     if (stacked_view(camera, &stacked[0], &stacked[1], &stacked[2], &stacked[3])) {
         camera_view_scissor(gfx, stacked[0], stacked[1], stacked[2], stacked[3]);
+        return;
+    }
+    // @recomp The whole screen, or the border, to the window's edges.
+    if (widened(camera)) {
+        camera_view_scissor(gfx, left >> 2, top >> 2, right >> 2, bottom >> 2);
         return;
     }
     // @recomp A view inside a scene's margin to the window's sides, its edge at the screen's middle where the game has
@@ -310,6 +316,9 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // widescreen_overlay as each loads): the engine keeps black at the window's sides while one plays (board_back.h's
 // board_back_scene_widest, at 4:3), its src/wipe.cpp drawing it over whatever the scene's 3D reaches past 4:3 at the end of each
 // frame (us.toml's hook at func_800286FC_292FC's gDPFullSync), and the camera's view and the HUD stay inside 4:3.
+// - 0x03, Coffin Congestion: the stone room, its round towers, the barred arch and the two lamps on its back wall, is a
+//   2D picture of the screen's size, and the lamps' flickering glow three 3D quads in front of them. Stretched over a
+//   wide window, the glow stayed where the lamps are at 4:3, toward the arch, the lamps out past it.
 // - 0x05, Give Me a Brake (Western Land's item minigame): its desert, the cacti and fence with it, is a picture of the
 //   screen's size, and the frame's white clear showed past it.
 // - 0x06, the item minigame of block stacks in a ring, knocked down with a mallet (the decomp's MalletGoRound; Hammer
@@ -356,8 +365,8 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E, 0x20,
-                                   0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E,
+                                   0x20, 0x21, 0x23, 0x24, 0x2C, 0x2E, 0x38, 0x39, 0x3C, 0x57, 0x70 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -403,7 +412,7 @@ void widescreen_overlay(s32 overlay) {
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_halves = (overlay == 0x16) || (overlay == 0x1F);
-    scene_stacked = (overlay == 0x19) || (overlay == 0x3A);
+    scene_stacked = (overlay == 0x19) || (overlay == 0x1C) || (overlay == 0x3A);
     recomp_hud_front_pictures(overlay == FRONT_PICTURES_OVERLAY);
 }
 

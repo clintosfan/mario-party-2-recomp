@@ -121,12 +121,14 @@ text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r
 # Sky Pilots' strip of clouds between its two views, over the window (lib/mario-party-engine/src/hud.cpp says how,
 # mp_hud_bar_float): func_80107EAC_1B153C_SkyPilots makes it, ten basic sprites (0x24 bytes each, their table's address
 # at 0x800F93FC) of one picture at y 0x78, from x 8 to 296, each one's index in turn in s0, and after them its finish
-# post (y 0x71) and its teams' icons (y 0x70 and 0x74) over it. The hook is just after the tiles' loop, with the last
-# tile's index in s0. The post and the icons are on the screen's rows 0x68 up to 0x80, between the views' HUDs.
+# post (y 0x71) and its teams' carts over it. The hook is just after the tiles' loop, with the last tile's index in s0.
+# Each frame func_80102D68_1AC3F8_SkyPilots puts a team's cart at y 0x6F or 0x73 and its two players' heads 8 above it,
+# at 0x67 or 0x6B: the post, the carts and the heads are on the screen's rows 0x60 up to 0x80, between the views' HUDs.
+# From row 0x68, the first team's heads stayed in 4:3 while their cart went across the window with the strip.
 [[patches.hook]]
 func = "func_80107EAC_1B153C_SkyPilots"
 before_vram = 0x801082A4
-text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)ctx->r16, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x68, 0x80); }"
+text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)ctx->r16, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x60, 0x80); }"
 
 # Bowl Over's black line between its two views, over the window as Sky Pilots' strip is: func_80102800_13CB90_BowlOver
 # makes it, 40 basic sprites of one picture 8 wide (their indexes s16s at 0x80109EF8), each at x 8 times its place, from
@@ -136,6 +138,16 @@ text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, i
 func = "func_80102800_13CB90_BowlOver"
 before_vram = 0x80102DE0
 text = "{ void mp_hud_bar_float(uint8_t*, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_float(rdram, (int16_t)MEM_H(0, (gpr)(int32_t)0x80109EF8), (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0, 0); }"
+
+# Bobsled Run's progress bar between its two views, over the window as Sky Pilots' strip is (lib/mario-party-engine's
+# src/hud.cpp, mp_hud_bar_floats): func_80104084_192C24_BobsledRun makes it, basic sprites at y 0x78 of two pictures,
+# nineteen tiles 16 wide from x 8 to 304 (their centres) with its finish line at 288, each tile's index in turn in the
+# s16 at 0x8010C9F0 and the finish line's at 0x8010C9F2, then its flag (y 0x68) and its racers' icons (y 0x70 and 0x74)
+# over it. The hook is at the function's end. The flag and the icons are on the screen's rows 0x68 up to 0x80.
+[[patches.hook]]
+func = "func_80104084_192C24_BobsledRun"
+before_vram = 0x80104478
+text = "{ void mp_hud_bar_floats(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_floats(rdram, (gpr)(int32_t)0x8010C9F0, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x68, 0x80); }"
 
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
@@ -563,3 +575,14 @@ text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r3 = 
 func = "func_8001CCDC_1D8DC"
 before_vram = 0x8001CF60
 text = "{ int mp_input_lag_reduced(void); if (mp_input_lag_reduced()) ctx->r2 = 0; }"
+
+# Shy Guy Says' Lakitu, who glides across the sky as the round's time runs out: func_801088EC_24C1FC_ShyGuySays puts
+# his sprite at y 32 and x 320 times the time gone over the round's time (that product in f0, its truncation in a2 for
+# SprPosSet), so his centre goes from 4:3's left edge to its right, and hides him when the time is up. A window wider
+# than 4:3 showed him appear and vanish inside its sky. His x is spread from the screen's middle by as much wider than
+# 4:3 as the picture is (lib/mario-party-engine's mp_picture_widening, 1 at 4:3), so his centre goes from the window's
+# left edge to its right in the same time; DispCheck (patches/widescreen.c) keeps a sprite that far out.
+[[patches.hook]]
+func = "func_801088EC_24C1FC_ShyGuySays"
+before_vram = 0x80108980
+text = "{ float mp_picture_widening(void); ctx->r6 = (gpr)(int32_t)(int16_t)(int32_t)(160.0f + (ctx->f0.fl - 160.0f) * mp_picture_widening()); }"
