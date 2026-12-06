@@ -363,6 +363,13 @@ func = "func_80102850_126030_DayAtTheRaces"
 before_vram = 0x80102850
 text = "{ void widescreen_races_lawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_races_lawn(rdram, ctx); *ctx = saved; }"
 
+# Mecha-Marathon's frame cleared to its far grass's colour in a wide window (patches/widescreen.c,
+# widescreen_mecha_marathon_clear): the stage's frame function, each frame it plays. The game's registers are kept.
+[[patches.hook]]
+func = "func_80102D60_1F1AA0_MechaMarathon"
+before_vram = 0x80102D60
+text = "{ void widescreen_mecha_marathon_clear(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_mecha_marathon_clear(rdram, ctx); *ctx = saved; }"
+
 # A board's opening parade turning back past a wide window's edges (patches/widescreen.c, widescreen_parade): its
 # places moved out as func_80102B58_361A48_name_55 starts, before it starts the processes that read them.
 [[patches.hook]]
@@ -572,6 +579,15 @@ text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_de
 func = "func_801082F4_151E14_CraneGame"
 before_vram = 0x80108804
 text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_decal_front(rdram, ctx->r18, 0); }"
+
+# Rainbow Run's backdrop wraps from the scissor's bottom to the screen's top in strips, and one across the bottom was
+# drawn only there, the top rows left black (src/game/rainbow_run_sky.cpp): after func_80102F3C_1448CC_RainbowRun has
+# written a strip's commands, before it moves f4 (the strip's top) down by f8 (its height), the strip is drawn again
+# carried up by t7, the scissor's bottom.
+[[patches.hook]]
+func = "func_80102F3C_1448CC_RainbowRun"
+before_vram = 0x801035F8
+text = "{ void mp2_rainbow_run_wrap_strip(uint8_t*, gpr, float, float, int32_t); mp2_rainbow_run_wrap_strip(rdram, (gpr)(int32_t)0x800FDBCC, ctx->f4.fl, ctx->f8.fl, (int32_t)ctx->r15); }"
 
 # Input Lag (lib/mario-party-engine/src/input_lag.cpp), Reduced by default. func_8001CCDC_1D8DC, the graphics thread's
 # loop, starts a frame at its own tick: its top waits until the frame's retraces (the count at 0x800DEF60, 2) have come
