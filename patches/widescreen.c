@@ -373,8 +373,8 @@ static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x1
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
-// - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (its far corner, a wedge of black at the top left, shows at
-//   4:3 too).
+// - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
+//   grass's colour, widescreen_mecha_marathon_clear).
 // - 0x2A, Bumper Balls: the lava's far edge, 1.65, the lava widened past it as it plays (widescreen_bumper_lava).
 // - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
 // - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey.
@@ -565,6 +565,27 @@ void widescreen_races_lawn(void) {
         v->ob[2] = to[1];
         v->tc[0] = to[2];
         v->tc[1] = to[3];
+    }
+}
+
+// Mecha-Marathon's grass (overlay 0x25), seen from above at a slant past the track: the stage's three tiles of ground
+// (file 0x350000, each 1500 long, side by side along the track and moved back by 4500 as the runners pass,
+// func_80102D60_1F1AA0_MechaMarathon), its track and grass one model, end in a straight far edge just past 4:3's top
+// left; stretched deeper, the track would be too. A 16:9 window showed the frame's clear, black, past it, a wedge in
+// the top left corner all through the race (in the corner's top 10% and left 30%, 9% of it at 16:9, 19% at 2.05; none
+// at 4:3). The grass beside that edge is a single colour, 48, 69, 26 within 4 either way, the ground's texture flat
+// there, so the frame is cleared to it (func_8002CA48_2D648, which a minigame calls for its own clear and omMain sets
+// back to black as the next overlay starts): the nearest the clear's 5 bits a channel come to it, 49, 66, 25, and the
+// wedge reads as more of the grass, which moving the tiles' edge vertices out (as Day at the Races' lawn's are) would
+// draw the same. us.toml's hook calls this each frame from the stage's frame function, so a window no wider than 4:3
+// has the game's black.
+void func_8002CA48_2D648(s32 r, s32 g, s32 b);
+
+void widescreen_mecha_marathon_clear(void) {
+    if (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) {
+        func_8002CA48_2D648(49, 66, 25);
+    } else {
+        func_8002CA48_2D648(0, 0, 0);
     }
 }
 
