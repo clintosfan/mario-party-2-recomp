@@ -6,3 +6,4 @@
 **Fixed:**
 
 - **Rainbow Run's top edge:** as the course scrolled from one section to the next, a black band up to five lines tall flickered along the top of the picture, over the clouds behind the rainbow. The clouds now reach the top in every frame ([#203](https://github.com/n64hub/mario-party-2-recomp/issues/203)).
+- **Mecha-Marathon at wide aspect ratios (Expand):** the grass behind the track ended just past the 4:3 picture's top left, so a black wedge showed in the window's top left corner all through the race. That corner is now the far grass's own colour; 4:3 is unchanged ([#192](https://github.com/n64hub/mario-party-2-recomp/issues/192)).

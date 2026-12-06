@@ -356,6 +356,13 @@ func = "func_80102850_126030_DayAtTheRaces"
 before_vram = 0x80102850
 text = "{ void widescreen_races_lawn(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_races_lawn(rdram, ctx); *ctx = saved; }"
 
+# Mecha-Marathon's frame cleared to its far grass's colour in a wide window (patches/widescreen.c,
+# widescreen_mecha_marathon_clear): the stage's frame function, each frame it plays. The game's registers are kept.
+[[patches.hook]]
+func = "func_80102D60_1F1AA0_MechaMarathon"
+before_vram = 0x80102D60
+text = "{ void widescreen_mecha_marathon_clear(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_mecha_marathon_clear(rdram, ctx); *ctx = saved; }"
+
 # A board's opening parade turning back past a wide window's edges (patches/widescreen.c, widescreen_parade): its
 # places moved out as func_80102B58_361A48_name_55 starts, before it starts the processes that read them.
 [[patches.hook]]
