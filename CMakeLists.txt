@@ -262,6 +262,7 @@ target_sources(MarioParty2Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/model_fixes.cpp
     ${CMAKE_SOURCE_DIR}/src/game/faded_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/crane_game_wash.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/rainbow_run_sky.cpp
 )
 if (MP_PATCHES)
     target_sources(MarioParty2Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
