@@ -1,4 +1,9 @@
+**Changed:**
+
+- Texture Filtering, on the Graphics tab, is Nearest by default: every texture is drawn sharp, its pixels square, 3D models' too. Original, the default before, draws each texture as the console does, most sprites and backgrounds sharp but some of them, and most 3D models, smoothed.
+- Settings are saved only where you changed them, on Windows and Linux as on the web, so a later change to a default reaches you too. A settings file from an earlier version is read with Texture Filtering at Nearest: if you had chosen Original, choose it again on the Graphics tab.
+
 **Fixed:**
 
-- **Day at the Races at wide aspect ratios (Expand):** the lawn under the track ended short of the window's edges, so a grey-blue void showed in the top right of the opening view and in the top left as the race starts. The lawn now carries on past every edge with its own stripes, and the star emblems and the rest of the course look as they did; 4:3 is unchanged ([#200](https://github.com/n64hub/mario-party-2-recomp/issues/200)).
+- **Rainbow Run's top edge:** as the course scrolled from one section to the next, a black band up to five lines tall flickered along the top of the picture, over the clouds behind the rainbow. The clouds now reach the top in every frame ([#203](https://github.com/n64hub/mario-party-2-recomp/issues/203)).
 - **Mecha-Marathon at wide aspect ratios (Expand):** the grass behind the track ended just past the 4:3 picture's top left, so a black wedge showed in the window's top left corner all through the race. That corner is now the far grass's own colour; 4:3 is unchanged ([#192](https://github.com/n64hub/mario-party-2-recomp/issues/192)).

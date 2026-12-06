@@ -253,6 +253,7 @@ target_sources(MarioParty2Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/aspect_ratio.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/board_options.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/input_lag.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/texture_filter.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_ids.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/launcher_background.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/crash_report.cpp
@@ -261,6 +262,7 @@ target_sources(MarioParty2Recompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/model_fixes.cpp
     ${CMAKE_SOURCE_DIR}/src/game/faded_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/crane_game_wash.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/rainbow_run_sky.cpp
 )
 if (MP_PATCHES)
     target_sources(MarioParty2Recompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)
