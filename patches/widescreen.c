@@ -663,6 +663,53 @@ void widescreen_parade(void) {
     }
 }
 
+// Bombs Away's Bloopers (overlay 0x2B), one at each side, each an object of its own (func_80107B60_21DF50_BombsAway, its
+// frame function func_80107C48_21E038_BombsAway): one waits hidden at its side's home, x -800 or 800 at z 300, until a
+// player falls in the sea on its side, swims from there to them, and carries them off to x -1000 or 1000 at z 200, where
+// it is hidden as soon as it is within 50 of it. Both places are in the overlay's data (D_8010D620_223A10_BombsAway's
+// homes, D_8010D600_2239F0_BombsAway's ends, with the carried player's place beside the Blooper), which the frame
+// function copies as it starts. 4:3 shows neither: the home is about 130 units past 4:3's side at its depth and the end
+// about 220. A wide window showed both: the Blooper came in from nowhere inside the window's side, and vanished there
+// with the player it carried, at a 2048x1080 window about 80 pixels from its left edge.
+//
+// The camera, as the opening's fly-in leaves it (func_80109180_21F570_BombsAway), is 1378 from (-5, 254.5, 1) looking
+// 22 degrees down, 45 degrees high (func_80102800_218BF0_BombsAway's func_800202DC_20EDC). A Blooper swims at y -80, so
+// the home is 1226 deep and the end 1319, and a window wider than 4:3 shows depth * tan(22.5 degrees) * (its aspect -
+// 4/3) more at each side there (308 at the end in a 2048x1080 window, 244 at 16:9). us.toml's hook calls this as the
+// frame function starts, each frame, and it moves each place out by that from the game's, so the Blooper comes in and
+// goes as far past the window's edge as past 4:3's; a window no wider than 4:3 has the game's. It swims as fast as
+// before, and so takes longer to reach a player and carry them off; a player in the sea is out of the game.
+#define BLOOPER_HOME_DEPTH 1226.0f
+#define BLOOPER_END_DEPTH 1319.0f
+
+typedef struct {
+    u32 address; // a place's x
+    f32 x;       // the game's
+    f32 depth;
+} BlooperPlace;
+
+static const BlooperPlace blooper_places[] = {
+    { 0x8010D620, -800.0f, BLOOPER_HOME_DEPTH }, // the left one's home
+    { 0x8010D628, 800.0f, BLOOPER_HOME_DEPTH },  // the right one's
+    { 0x8010D608, 1000.0f, BLOOPER_END_DEPTH },  // the right one's end
+    { 0x8010D618, -1000.0f, BLOOPER_END_DEPTH }, // the left one's
+};
+
+void widescreen_blooper(void) {
+    f32 wider = mp_aspect_ratio() - 4.0f / 3.0f;
+    u32 i;
+
+    if (wider < 0.0f) {
+        wider = 0.0f;
+    }
+    for (i = 0; i < sizeof(blooper_places) / sizeof(blooper_places[0]); i++) {
+        const BlooperPlace* place = &blooper_places[i];
+        f32 out = place->depth * TAN_22_5 * wider;
+
+        *(f32*)place->address = place->x + ((place->x < 0.0f) ? -out : out);
+    }
+}
+
 // The opening's theater, where Toad tells the story (func_80105AB8_3D7FD8_TitleScreenAndIntro), widened to a wide
 // window's edges up to 16:9. Its set, the red curtains, the pink borders above and below them and the floor's front
 // (file 0xE0000, built about the middle), ends at 1.57 wide at the curtains' outer edges, and the characters waiting in
