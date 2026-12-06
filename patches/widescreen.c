@@ -792,6 +792,25 @@ void widescreen_shy_guy_clouds(s16 model) {
     D_800FC834_FD434[model].scale.y = CLOUDS_TALLER;
 }
 
+// Tile Driver's dim as it starts: a dark plane (file 0x470002, made by func_8010339C_275ACC_TileDriver) under the top-down
+// camera, drawn at alpha 150 and faded out by func_80103300_275A30_TileDriver, which darkens the four boards around the
+// raised middle one, above it, while the picture to make is shown. The plane is as wide as 4:3's view, so a wide window
+// dimmed only 4:3's middle, the grass and boards past it bright, a straight edge down each side. From us.toml's hook as
+// the game has made and placed it (nothing writes its scale after), it is as much wider as the window, from the middle,
+// and a little more so its edges lie past the window's; at 4:3, or in a scene drawn at 4:3, it keeps the game's size.
+// It is its object's first model, so, as Lava Tile Isle's lava, the object's scale is widened, which the object manager
+// copies onto it each frame (a write to the model's own is overwritten).
+#define TILE_DIM_PAST 1.02f
+
+void widescreen_tile_driver_dim(omObjData* dim) {
+    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+
+    if (board_back_4x3() || (times <= 1.01f)) {
+        return;
+    }
+    dim->scale.x = times * TILE_DIM_PAST;
+}
+
 // A board's models with a place of their own on it (the coins piled by a Koopa Bank, each one a model) are hidden once
 // they're off the screen: func_80043A60_44660 projects each one's place onto the 320 by 240 screen, the board's pan and
 // all (func_800537F8_543F8), and hides it past X 370 or -50, Y 290 or -20, 4:3's edges and 50 units more, so that one
