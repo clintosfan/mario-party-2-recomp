@@ -377,6 +377,14 @@ func = "func_80102B58_361A48_name_55"
 before_vram = 0x80102B58
 text = "{ void widescreen_parade(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_parade(rdram, ctx); *ctx = saved; }"
 
+# Bombs Away's Bloopers coming in and going past a wide window's edges (patches/widescreen.c, widescreen_blooper): their
+# homes and ends moved out as each one's frame function starts, each frame, before it copies them. The game's registers
+# are kept.
+[[patches.hook]]
+func = "func_80107C48_21E038_BombsAway"
+before_vram = 0x80107C48
+text = "{ void widescreen_blooper(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_blooper(rdram, ctx); *ctx = saved; }"
+
 # The opening's theater widened to a wide window's edges (patches/widescreen.c, widescreen_theater_stage): its set as
 # func_80105AB8_3D7FD8_TitleScreenAndIntro has made it, the model in v0, and each picture as
 # func_80104448_3D6968_TitleScreenAndIntro has made and placed it, the picture in s0, its x and y in the top halves of
