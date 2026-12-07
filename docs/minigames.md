@@ -1,103 +1,88 @@
 # Minigames
 
-Every minigame's state in this recomp, as of v0.2.47 (2026-12-07): how it fills a window wider than 4:3, its issues here
-on GitHub, and what play it has had. Work that changes one (a fix, a widening, a play of it) updates its row in the
-same PR.
+Every minigame in this recomp, by overlay: how it fills a window wider than 4:3, how far it has been played, and its
+issues.
 
-How to read it:
-- **Widescreen**, with Aspect Ratio Expand (`patches/widescreen.c` gives each special case's reason):
-  - *fills*: the 3D reaches the window's edges by showing more of the stage, never stretched, and a backdrop as wide
-    as the screen is stretched with it. The timer, scores and text stay in the 4:3 middle unless the cell says
-    they are placed.
-  - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1 and black past it. A 16:9 window
-    is 1.78:1 and 21:9 is 2.33:1, so a cap above the window's aspect shows no black.
-  - *4:3 held*: drawn at 4:3 with black at the sides, for the reason given: mostly a 2D picture the size of the
-    screen, which a stretch would distort and the 3D stands on.
-  - *widening filed* / *under way*: work to carry it past 4:3 is planned / in progress.
-- **Open issues** and **Fixed**: this repo's issues. "gone": closed because the fault no longer showed.
-- **Tested**:
-  - *auto-played*: the page's shader recording opens it as a board does, and computer players play it to its end.
-    It reaches every frame of it, but nobody looked at the picture: nothing more is on record.
-  - *played for a fix (vX)* / *played for #N (vX)*: someone played it in the recomp to check a fix that shipped in
-    that release.
-  - *no record*: no play of it is on record.
+- **Widescreen**, with Aspect Ratio Expand. `tools/ci/check_repo.py` checks it against `patches/widescreen.c`'s
+  `overlays_4x3` and `short_scenes` (whose comments give each one's reason in full), so a change to either list
+  updates this column in the same commit.
+  - *fills*: the 3D reaches the window's edges by showing more of the stage, never stretched, with a backdrop as wide
+    as the screen stretched with it.
+  - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it. A 16:9
+    window is 1.78:1 and 21:9 is 2.33:1, so a cap above the window's shows no black.
+  - *4:3*: drawn at 4:3 with black at the sides, for the reason given, mostly a 2D picture the size of the screen,
+    which a stretch would distort and the 3D stands on.
+- **Played**: *played*, someone played it in the recomp, to check a fix; *auto*, only the page's shader recording,
+  where computer players play it to its end and nobody looks at the picture; *none*, neither. The work that first
+  plays a minigame moves it up.
+- **Issues**: this repo's issues that name it, open and closed. A reporter may name it otherwise.
 
-| Minigame | Widescreen | Open issues | Fixed | Tested |
-|---|---|---|---|---|
-| Bowser Slots (0x01) | fills | #171 (freeze) | | auto-played |
-| Roll Out the Barrels (0x02) | narrower: 2.1 | | | auto-played |
-| Coffin Congestion (0x03) | 4:3 held: the room is a screen-size picture | #171 (freeze) | #197 lamp glow (v0.2.42) | played for a fix (v0.2.42) |
-| Hammer Slammer (0x04) | fills | | | auto-played |
-| Give Me a Brake! (0x05) | 4:3 held: desert picture ends at 4:3; widening filed | #206 (train jitter) | | auto-played |
-| Mallet-Go-Round (0x06) | 4:3 held: ruins end at 4:3; widening filed | | #111 (v0.2.24) | played for a fix (v0.2.24) |
-| Grab Bag (0x07) | fills | | arena lines (v0.2.34), title rows (v0.2.37) | played for a fix (v0.2.37) |
-| Lava Tile Isle (0x08) | fills (lava widened) | | #191 (v0.2.41) | played for a fix (v0.2.41) |
-| Bumper Balloon Cars (0x09) | 4:3 held: sand picture | | | auto-played |
-| Rakin' 'em In (0x0A) | 4:3 held: pit picture | | HUD kept in 4:3 (v0.2.6) | auto-played |
-| Day at the Races (0x0B) | fills (lawn extended) | | #200 (v0.2.44) | played for a fix (v0.2.44) |
-| Hot Rope Jump (0x0C) | fills | | | auto-played |
-| Hot Bob-omb (0x0D) | fills | | | auto-played |
-| Bowl Over (0x0E) | fills (backdrop strips stretched) | | drawn wide (v0.2.39) | played for a fix (v0.2.39) |
-| Rainbow Run (0x0F) | fills (sky wrapped to the top) | | #203 (v0.2.45) | played for a fix (v0.2.45) |
-| Crane Game (0x10) | fills | | #117 beam (v0.2.30) | played for a fix (v0.2.30) |
-| Move to the Music (0x11) | 4:3 held: night-sky picture; widening filed | | | auto-played |
-| Bob-omb Barrage (0x12) | fills | | | auto-played |
-| Look Away (0x13) | fills | | | auto-played |
-| Shock, Drop or Roll (0x14) | fills | | | auto-played |
-| Lights Out (0x15) | fills except front railing/dark (4:3, edges carried) | | #172 (v0.2.38), lights on players (v0.2.4) | played for a fix (v0.2.38) |
-| Filet Relay (0x16) | fills (halves to the window sides) | #202 (banner flicker) | #100 (v0.2.23, v0.2.28) | played for a fix (v0.2.28) |
-| Archer-ival (0x17) | 4:3 held: wall picture; widening filed | | | auto-played |
-| Toad Bandstand (0x18) | 4:3 held: stage picture, leaves past it | | | auto-played |
-| Bobsled Run (0x19) | fills (stacked views, bar stretched) | | #112 (v0.2.26), #201 (v0.2.43), mist/walls (v0.2.41) | played for a fix (v0.2.43) |
-| Handcar Havoc (0x1A) | fills | | #113 (v0.2.25) | played for a fix (v0.2.25) |
-| Balloon Burst (0x1B) | 4:3 held: platforms and gauges picture | | #114 (v0.2.23) | played for a fix (v0.2.23) |
-| Sky Pilots (0x1C) | fills (stacked views, cloud strip stretched) | | #115 (v0.2.24), #198 (v0.2.43) | played for a fix (v0.2.43) |
-| Speed Hockey (0x1D) | 4:3 held: rink picture, score lights | | #116 (v0.2.24) | played for a fix (v0.2.24) |
-| Cake Factory (0x1E) | 4:3 held: wall picture; widening filed | | #199 belts (v0.2.47) | played for a fix (v0.2.47) |
-| Dungeon Dash (0x1F) | fills (halves and haze widened) | | side-by-side views (v0.2.28) | played for a fix (v0.2.28) |
-| Magnet Carta (0x20) | 4:3 held: coin-room picture, scoreboards | | | auto-played |
-| Face Lift (0x21) | 4:3 held: faces picture; widening filed | | | auto-played |
-| Shell Shocked (0x22) | fills (quarters to the window sides) | | #99 (v0.2.19, v0.2.27) | played for a fix (v0.2.27) |
-| Crazy Cutters (0x23) | 4:3 held: tiled picture; widening filed | | #118 (v0.2.24) | played for a fix (v0.2.24) |
-| Toad in the Box (0x24) | 4:3 held: stage picture | | | auto-played |
-| Mecha-Marathon (0x25) | narrower: 2.05, far-grass colour past it | | #192 (v0.2.45) | played for a fix (v0.2.45) |
-| Roll Call (0x26) | fills | | | auto-played |
-| Abandon Ship (0x27) | fills (sky stretched) | | #193 (v0.2.43) | played for a fix (v0.2.43) |
-| Platform Peril (0x28) | fills | | | auto-played |
-| Totem Pole Pound (0x29) | narrower: 1.8, canyon widened | | #194 (v0.2.45) | played for a fix (v0.2.45) |
-| Bumper Balls (0x2A) | narrower: 1.65, lava arena widened | | lava arena (v0.2.1) | auto-played |
-| Bombs Away (0x2B) | fills (Bloopers moved out) | | #204 (v0.2.46) | played for a fix (v0.2.46) |
-| Tipsy Tourney (0x2C) | 4:3 held: starry picture; widening filed | | quarters to 4:3 sides (v0.2.30) | auto-played |
-| Honeycomb Havoc (0x2D) | fills | #195 (lines, running in place) | | auto-played |
-| Hexagon Heat (0x2E) | 4:3 held: lava's far edge short of 4:3; widening filed | | | auto-played |
-| Skateboard Scamper (0x2F) | narrower: 1.8 | | | auto-played |
-| Slot Car Derby (0x30) | fills | | | auto-played |
-| Shy Guy Says (0x31) | narrower: 2 | | #109 (v0.2.23), #196 (v0.2.42) | played for a fix (v0.2.42) |
-| Sneak 'n' Snore (0x32) | narrower: 1.45 | | | auto-played |
-| Driver's Ed (0x33) | fills | | | auto-played |
-| Looney Lumberjacks (0x35) | fills | | | auto-played |
-| Dizzy Dancing (0x36) | fills | | | auto-played |
-| Tile Driver (0x37) | fills (dim plane widened) | | #205 (v0.2.46) | played for a fix (v0.2.46) |
-| Quicksand Cache (0x38) | 4:3 held: rock ring about 4:3 wide | | | auto-played |
-| Bowser's Big Blast (0x39) | 4:3 held: side walls end at 4:3 | | | auto-played |
-| Torpedo Targets (0x3A) | fills (stacked views) | | stacked sides (v0.2.36) | played for a fix (v0.2.36) |
-| Destruction Duet (0x3B) | narrower: 1.5 | | | auto-played |
-| Deep Sea Salvage (0x3C) | 4:3 held: sea picture (3D 2% wider) | #171 (freeze) | #110 rocks (v0.2.21) | played for a fix (v0.2.21) |
-| Western Land duel (0x3F) | fills | | | no record |
-| Pirate Land duel (0x42) | fills | | | no record |
-| Horror Land duel (0x44) | fills | | | no record |
-| Space Land duel (0x46) | fills | | | no record |
-| Mystery Land duel (0x48) | 4:3 held: its camera is cut 8 pixels inside the screen | | | no record |
-| Bowser Land duel (0x4A) | fills | | | no record |
+| Minigame | Widescreen | Played | Issues |
+|---|---|---|---|
+| Bowser Slots (0x01) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Slots%22) |
+| Roll Out the Barrels (0x02) | narrower: 2.1 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Out+the+Barrels%22) |
+| Coffin Congestion (0x03) | 4:3: the room is a screen-size picture | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Coffin+Congestion%22) |
+| Hammer Slammer (0x04) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hammer+Slammer%22) |
+| Give Me a Brake! (0x05) | 4:3: desert picture ends at 4:3 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Give+Me+a+Brake%21%22) |
+| Mallet-Go-Round (0x06) | 4:3: ruins end at 4:3 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mallet-Go-Round%22) |
+| Grab Bag (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
+| Lava Tile Isle (0x08) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lava+Tile+Isle%22) |
+| Bumper Balloon Cars (0x09) | 4:3: sand picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balloon+Cars%22) |
+| Rakin' 'em In (0x0A) | 4:3: pit picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rakin%27+%27em+In%22) |
+| Day at the Races (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Day+at+the+Races%22) |
+| Hot Rope Jump (0x0C) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
+| Hot Bob-omb (0x0D) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
+| Bowl Over (0x0E) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowl+Over%22) |
+| Rainbow Run (0x0F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rainbow+Run%22) |
+| Crane Game (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
+| Move to the Music (0x11) | 4:3: night-sky picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Move+to+the+Music%22) |
+| Bob-omb Barrage (0x12) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
+| Look Away (0x13) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Look+Away%22) |
+| Shock, Drop or Roll (0x14) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shock%2C+Drop+or+Roll%22) |
+| Lights Out (0x15) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lights+Out%22) |
+| Filet Relay (0x16) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Filet+Relay%22) |
+| Archer-ival (0x17) | 4:3: wall picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Archer-ival%22) |
+| Toad Bandstand (0x18) | 4:3: stage picture, leaves past it | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Toad+Bandstand%22) |
+| Bobsled Run (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bobsled+Run%22) |
+| Handcar Havoc (0x1A) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |
+| Balloon Burst (0x1B) | 4:3: platforms and gauges picture | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
+| Sky Pilots (0x1C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sky+Pilots%22) |
+| Speed Hockey (0x1D) | 4:3: rink picture, score lights | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Speed+Hockey%22) |
+| Cake Factory (0x1E) | 4:3: wall picture | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Cake+Factory%22) |
+| Dungeon Dash (0x1F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dungeon+Dash%22) |
+| Magnet Carta (0x20) | 4:3: coin-room picture, scoreboards | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Magnet+Carta%22) |
+| Face Lift (0x21) | 4:3: faces picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Face+Lift%22) |
+| Shell Shocked (0x22) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shell+Shocked%22) |
+| Crazy Cutters (0x23) | 4:3: tiled picture | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crazy+Cutters%22) |
+| Toad in the Box (0x24) | 4:3: stage picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Toad+in+the+Box%22) |
+| Mecha-Marathon (0x25) | narrower: 2.05 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mecha-Marathon%22) |
+| Roll Call (0x26) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Call%22) |
+| Abandon Ship (0x27) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Abandon+Ship%22) |
+| Platform Peril (0x28) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Platform+Peril%22) |
+| Totem Pole Pound (0x29) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Totem+Pole+Pound%22) |
+| Bumper Balls (0x2A) | narrower: 1.65 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bumper+Balls%22) |
+| Bombs Away (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
+| Tipsy Tourney (0x2C) | 4:3: starry picture | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tipsy+Tourney%22) |
+| Honeycomb Havoc (0x2D) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Honeycomb+Havoc%22) |
+| Hexagon Heat (0x2E) | 4:3: lava's far edge short of 4:3 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hexagon+Heat%22) |
+| Skateboard Scamper (0x2F) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Skateboard+Scamper%22) |
+| Slot Car Derby (0x30) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Slot+Car+Derby%22) |
+| Shy Guy Says (0x31) | fills up to 2:1 (its clouds) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
+| Sneak 'n' Snore (0x32) | narrower: 1.45 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sneak+%27n%27+Snore%22) |
+| Driver's Ed (0x33) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Driver%27s+Ed%22) |
+| Looney Lumberjacks (0x35) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Looney+Lumberjacks%22) |
+| Dizzy Dancing (0x36) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dizzy+Dancing%22) |
+| Tile Driver (0x37) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tile+Driver%22) |
+| Quicksand Cache (0x38) | 4:3: rock ring about 4:3 wide | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Quicksand+Cache%22) |
+| Bowser's Big Blast (0x39) | 4:3: side walls end at 4:3 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser%27s+Big+Blast%22) |
+| Torpedo Targets (0x3A) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Torpedo+Targets%22) |
+| Destruction Duet (0x3B) | narrower: 1.5 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Destruction+Duet%22) |
+| Deep Sea Salvage (0x3C) | 4:3: sea picture (3D 2% wider) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Deep+Sea+Salvage%22) |
+| Western Land duel (0x3F) | fills | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Western+Land%22) |
+| Pirate Land duel (0x42) | fills | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Pirate+Land%22) |
+| Horror Land duel (0x44) | fills | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Horror+Land%22) |
+| Space Land duel (0x46) | fills | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Space+Land%22) |
+| Mystery Land duel (0x48) | fills, but its 3D stays 4:3 (its camera is cut 8 pixels inside the screen) | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Mystery+Land%22) |
+| Bowser Land duel (0x4A) | fills | none | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Land%22) |
 
-Not minigames: Chance Time (0x34) is a board event and fills; Mini-Game Land and the Mini-Game Coaster are scenes.
-#171 (the freeze) is one issue across item minigames.
-
-Open work not on GitHub:
-- Carry the 4:3-held backdrops past 4:3: Move to the Music, Tipsy Tourney, Cake Factory, Archer-ival, Give Me a
-  Brake! and Mallet-Go-Round, and widen Hexagon Heat's lava.
-- Face Lift: draw it to the window's edges, its four faces' views moved to the wider quarters.
-- Crazy Cutters: draw its tiled backdrop to the window's edges.
-- Bobsled Run: in a wide window the game's own frame leaves out a wall cell still in view at the window's edge.
-- Bobsled Run: a sled passing right over the upper camera is smeared across that view in the frame between, above
-  30 fps.
+Not minigames: Chance Time (0x34) is a board event. The duels' issues are searched by their board's name.
