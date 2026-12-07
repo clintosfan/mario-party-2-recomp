@@ -385,6 +385,14 @@ func = "func_80107C48_21E038_BombsAway"
 before_vram = 0x80107C48
 text = "{ void widescreen_blooper(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_blooper(rdram, ctx); *ctx = saved; }"
 
+# Honeycomb Havoc's caught player running off past a wide window's left edge (patches/widescreen.c,
+# widescreen_honeycomb_caught): the swarm's x limit, -848.5 in f0 as func_80105CB8_22C788_HoneycombHavoc compares it
+# with the swarm's x, moved out. The game's other registers are kept.
+[[patches.hook]]
+func = "func_80105CB8_22C788_HoneycombHavoc"
+before_vram = 0x80105FF4
+text = "{ void widescreen_honeycomb_caught(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f0.fl; widescreen_honeycomb_caught(rdram, ctx); float x = ctx->f0.fl; *ctx = saved; ctx->f0.fl = x; }"
+
 # The opening's theater widened to a wide window's edges (patches/widescreen.c, widescreen_theater_stage): its set as
 # func_80105AB8_3D7FD8_TitleScreenAndIntro has made it, the model in v0, and each picture as
 # func_80104448_3D6968_TitleScreenAndIntro has made and placed it, the picture in s0, its x and y in the top halves of
