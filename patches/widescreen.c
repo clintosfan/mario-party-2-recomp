@@ -710,6 +710,26 @@ void widescreen_blooper(void) {
     }
 }
 
+// Honeycomb Havoc's (overlay 0x2D) player the bees catch, the one at the front of the line (slot 0), runs off to the
+// left at 24 a frame beside the swarm (func_80105CB8_22C788_HoneycombHavoc, its state 5), which goes as fast. Once the
+// swarm's x is under -848.5, an immediate in the code (0x80105FE4), the swarm's state goes to 6 and the player's object
+// stops moving (its byte 0x21 set), still playing its run. The players stand at z 0 and y 0, under a camera at
+// (0, 410, 1200) looking at (0, 400, -100), 45 degrees high (func_80102800_2292D0_HoneycombHavoc), so 1200 deep, where
+// 4:3 ends at x -663 and -848.5 is past it; a 16:9 window ends at -884, and showed the player running in place inside
+// its left edge. us.toml's hook gives this the limit as the game compares it, and it moves it out by as much more as
+// the window shows at that depth, so the player runs on at the same speed, as far past the window's edge as past
+// 4:3's, before stopping. The round goes on a few frames later (9 at 16:9).
+#define HONEYCOMB_CAUGHT_DEPTH 1200.0f
+
+f32 widescreen_honeycomb_caught(f32 x) {
+    f32 wider = mp_aspect_ratio() - 4.0f / 3.0f;
+
+    if (wider < 0.0f) {
+        wider = 0.0f;
+    }
+    return x - HONEYCOMB_CAUGHT_DEPTH * TAN_22_5 * wider;
+}
+
 // The opening's theater, where Toad tells the story (func_80105AB8_3D7FD8_TitleScreenAndIntro), widened to a wide
 // window's edges up to 16:9. Its set, the red curtains, the pink borders above and below them and the floor's front
 // (file 0xE0000, built about the middle), ends at 1.57 wide at the curtains' outer edges, and the characters waiting in
