@@ -393,7 +393,7 @@ typedef struct {
 #define FRONT_PICTURES_OVERLAY 0x15
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2A, 1.65f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
+    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
 void widescreen_overlay(s32 overlay) {
