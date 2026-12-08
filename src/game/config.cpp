@@ -51,7 +51,7 @@ static const std::vector<recomp::config::ConfigOptionEnumOption> bg_zoom_2d_opti
     { BgZoom2D::Original, "original", "Original (4:3)" },
     { BgZoom2D::Zoom, "zoom", "Zoom to Fill" },
 };
-static std::atomic<bool> bg_zoom_2d{false};
+static std::atomic<bool> bg_zoom_2d{true};
 
 extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
@@ -104,7 +104,7 @@ void marioparty2::init_config() {
         "<b>Original (4:3):</b> keeps the full 4:3 background with pillarboxes. "
         "<b>Zoom to Fill:</b> uniformly zooms in to fill the screen width, cropping the top and bottom.",
         bg_zoom_2d_options,
-        BgZoom2D::Original
+        BgZoom2D::Zoom
     );
     graphics.add_option_change_callback(bg_zoom_2d_option,
         [](recomp::config::ConfigValueVariant cur_value, recomp::config::ConfigValueVariant,
