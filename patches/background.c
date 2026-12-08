@@ -320,15 +320,24 @@ RECOMP_PATCH u16 func_80050E98_51A98(Vec2f* arg0, f32 arg1) {
 }
 
 // Where the picture's left and top edges are on the map at a zoom of 1, as func_80051BCC_527CC draws: the scroll, less
-// the part of a pixel the 3D's viewport (D_800E18A8, in quarter pixels) is past a whole one.
+// the part of a pixel the 3D's viewport (D_800E18A8, in quarter pixels) is past a whole one. That part is half a pixel
+// (the viewport is centred at 159.5), so a map no wider than the screen (a board's opening, 320x240) is drawn from 0.5
+// to 320.5, with a strip of half a pixel the tiles never cover at the picture's left edge: a black line beside 4:3's
+// left bar. Such a map doesn't scroll under the 3D, so it is drawn on the whole pixels, from 0 to 320, in that
+// direction.
+static f32 viewport_part(f32 quarters, s32 map_pixels, s32 screen_pixels) {
+    f32 pixels = quarters / 4.0f;
+    return (map_pixels <= screen_pixels) ? 0.0f : (pixels - (f32)(s32)pixels);
+}
+
 static f32 left_edge(void) {
-    f32 quarters = D_800E18A8_E24A8[0] / 4.0f;
-    return (f32)((D_800DF9C6_E05C6 + D_800DF9C2_E05C2) - 160) - (quarters - (f32)(s32)quarters);
+    s32 width = (D_800CC208_CCE08 != NULL) ? (D_800CC208_CCE08->unk8 * TILE_WIDTH) : 0;
+    return (f32)((D_800DF9C6_E05C6 + D_800DF9C2_E05C2) - 160) - viewport_part(D_800E18A8_E24A8[0], width, 320);
 }
 
 static f32 top_edge(void) {
-    f32 quarters = D_800E18A8_E24A8[1] / 4.0f;
-    return (f32)((D_800DF9C8_E05C8 + D_800DF9C4_E05C4) - 120) - (quarters - (f32)(s32)quarters);
+    s32 height = (D_800CC208_CCE08 != NULL) ? (D_800CC208_CCE08->unkC * TILE_HEIGHT) : 0;
+    return (f32)((D_800DF9C8_E05C8 + D_800DF9C4_E05C4) - 120) - viewport_part(D_800E18A8_E24A8[1], height, 240);
 }
 
 static s32 floor_div(f32 value, s32 by) {
