@@ -378,7 +378,6 @@ static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x1
 //   grass's colour, widescreen_mecha_marathon_clear).
 // - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
 //   it plays (widescreen_totem_canyon).
-// - 0x2A, Bumper Balls: the lava's far edge, 1.65, the lava widened past it as it plays (widescreen_bumper_lava).
 // - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
 // - 0x32, Sneak 'n' Snore: the outer wall's bottom edge, 1.45, past it the clear's grey.
 // - 0x3B, Destruction Duet: the cave's arch, 1.5.
@@ -394,7 +393,7 @@ typedef struct {
 #define FRONT_PICTURES_OVERLAY 0x15
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2A, 1.65f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
+    { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
 static s32 bg_current_overlay = -1;

@@ -1,4 +1,3 @@
 **Fixed:**
 
-- **Bobsled Run** at a high refresh rate (60 Hz and up): between the game's frames the sleds and a piece of the course that runs round and round were sometimes drawn behind where they were, apart from the rest of them. A fix for Cake Factory's conveyor belts took their bobbing for the belts' loop. They are now drawn partway, with the rest ([#207](https://github.com/n64hub/mario-party-2-recomp/issues/207)).
-- **Bobsled Run and Cake Factory** at a high refresh rate (60 Hz and up): between the game's frames a swinging part of a character was sometimes drawn apart from the rest of the character, as if it ran on round a loop. It now stays with the rest ([#207](https://github.com/n64hub/mario-party-2-recomp/issues/207)).
+- **A board's 2D backgrounds** (the picture behind its opening with the host and its turn order) were drawn half a game pixel right of centre, as the game itself draws them: in a widescreen window a black strip ran down the picture's left edge beside the bar, which was 2 pixels wider than the right one at 1280x720. They are now drawn centred and to both edges.
