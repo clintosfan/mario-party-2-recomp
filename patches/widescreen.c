@@ -89,6 +89,8 @@ void mp_model_camera(s32 camera, Mtx* view, Mtx* projection);
 // Whether the minigame draws pictures as wide as the screen in front of its 3D (lib/mario-party-engine's src/hud.cpp):
 // held to 4:3 with their edges carried to the window's, not stretched across it.
 void recomp_hud_front_pictures(s32 on);
+// src/game/config.cpp's: 1 when 2D Backgrounds is Zoom to Fill, whose zoomed map makes a board's results (0x70) wide.
+s32 recomp_bg_zoom_2d(void);
 // The frame being built, of FRAMES.
 extern s16 D_800FFFD6_100BD6;
 
@@ -160,7 +162,6 @@ static s32 stacked_view(Camera* camera, s32* left, s32* top, s32* right, s32* bo
 // at the screen's side and so at the window's, its inner one at the screen's middle and so at the window's centre,
 // each half as wide as half the window, its 3D centred in it and seeing further to each side.
 f32 mp_aspect_ratio(void);
-s32 recomp_bg_zoom_2d(void);
 static s32 margin_view(Camera* camera, s32* left, s32* right) {
     f32 stretch, edges[2];
     s32 i;
@@ -363,7 +364,8 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   and its 3D is drawn 2% wider to reach them (scene_wider).
 // - 0x70, a board's results after each minigame: the board dimmed behind the table is a map of the screen's size
 //   (func_801042D8_410738_Results), which the engine judges 4:3 by its edges each frame; it is 4:3 by its overlay too,
-//   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame.
+//   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame. At 2D Backgrounds'
+//   Zoom to Fill the map is zoomed to the window's sides (background.c's zoom_to_fill), and the overlay is wide.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
 static const u8 overlays_4x3[] = { 0x03, 0x05, 0x06, 0x09, 0x0A, 0x11, 0x17, 0x18, 0x1B, 0x1D, 0x1E,
@@ -396,19 +398,21 @@ static const ShortScene short_scenes[] = {
     { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
-static s32 bg_current_overlay = -1;
+// The overlay last loaded, which background.c's zoom_to_fill reads.
+static s32 current_overlay = -1;
 
 s32 widescreen_current_overlay(void) {
-    return bg_current_overlay;
+    return current_overlay;
 }
 
 void widescreen_overlay(s32 overlay) {
-    bg_current_overlay = overlay;
     f32 widest = 0.0f;
     u32 i;
 
+    current_overlay = overlay;
+
     for (i = 0; i < sizeof(overlays_4x3); i++) {
-        if (overlays_4x3[i] == overlay && !(overlay == 0x70 && recomp_bg_zoom_2d())) {
+        if ((overlays_4x3[i] == overlay) && !((overlay == 0x70) && recomp_bg_zoom_2d())) {
             widest = 4.0f / 3.0f;
         }
     }
