@@ -111,6 +111,8 @@ void func_800A5530_A6130(void* ptr, s32 size);
 s16 func_8007C058_7CC58(s32 arg0, s32 arg1, s32 arg2);
 void func_8007C094_7CC94(s16 saved);
 f32 mp_aspect_ratio(void);
+s32 recomp_bg_zoom_2d(void);
+s32 widescreen_current_overlay(void);
 
 // The slots past the game's 50, and their tiles.
 static BgSlot extra_slots[SLOTS - GAME_SLOTS];
@@ -456,8 +458,21 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
     }
 
     // @recomp The tiles at their places on the map, moved by the scroll, zoomed and mirrored as the game draws them.
-    board_back_view(gfx, left_edge(), top_edge(), D_800CC210_CCE10, (D_800DF9C0_E05C0 & 0x10) != 0,
-                    D_800CC208_CCE08->unk8 * TILE_WIDTH);
+    {
+        f32 bg_left = left_edge();
+        f32 bg_top = top_edge();
+        f32 bg_scale = D_800CC210_CCE10;
+        s32 bg_width = D_800CC208_CCE08->unk8 * TILE_WIDTH;
+        f32 aspect = mp_aspect_ratio();
+        s32 ovl = widescreen_current_overlay();
+        if ((bg_width > 0) && (bg_width <= 320) && recomp_bg_zoom_2d() && (ovl > 0x4C) && (ovl != 0x57) && (ovl != 0x62) && (aspect > (4.0f / 3.0f) + 0.01f)) {
+            f32 zoom_factor = aspect / (4.0f / 3.0f);
+            bg_left += (160.0f / bg_scale) * (1.0f - (1.0f / zoom_factor));
+            bg_top += (120.0f / bg_scale) * (1.0f - (1.0f / zoom_factor));
+            bg_scale *= zoom_factor;
+        }
+        board_back_view(gfx, bg_left, bg_top, bg_scale, (D_800DF9C0_E05C0 & 0x10) != 0, bg_width);
+    }
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {
             if (grid[j][i] != NULL) {

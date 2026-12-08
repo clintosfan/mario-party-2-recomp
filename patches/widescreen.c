@@ -160,6 +160,7 @@ static s32 stacked_view(Camera* camera, s32* left, s32* top, s32* right, s32* bo
 // at the screen's side and so at the window's, its inner one at the screen's middle and so at the window's centre,
 // each half as wide as half the window, its 3D centred in it and seeing further to each side.
 f32 mp_aspect_ratio(void);
+s32 recomp_bg_zoom_2d(void);
 static s32 margin_view(Camera* camera, s32* left, s32* right) {
     f32 stretch, edges[2];
     s32 i;
@@ -396,12 +397,19 @@ static const ShortScene short_scenes[] = {
     { 0x02, 2.1f }, { 0x25, 2.05f }, { 0x29, 1.8f }, { 0x2A, 1.65f }, { 0x2F, 1.8f }, { 0x32, 1.45f }, { 0x3B, 1.5f },
 };
 
+static s32 bg_current_overlay = -1;
+
+s32 widescreen_current_overlay(void) {
+    return bg_current_overlay;
+}
+
 void widescreen_overlay(s32 overlay) {
+    bg_current_overlay = overlay;
     f32 widest = 0.0f;
     u32 i;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
-        if (overlays_4x3[i] == overlay) {
+        if (overlays_4x3[i] == overlay && !(overlay == 0x70 && recomp_bg_zoom_2d())) {
             widest = 4.0f / 3.0f;
         }
     }

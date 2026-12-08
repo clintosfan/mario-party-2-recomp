@@ -1,3 +1,4 @@
+#include "recomp.h"
 // The settings: RecompFrontend's General, Controls, Graphics, Sound and Mods tabs, with its default bindings. Its own
 // Graphics options carry what a recomp needs: Resolution and MS Anti-Aliasing (high resolution), Framerate
 // (interpolation to the display's rate) and Aspect Ratio and HUD Placement (widescreen). The General tab ends with the
@@ -39,6 +40,24 @@ extern "C" int mp2_see_through_smooth(void) {
     return see_through_smooth.load(std::memory_order_relaxed);
 }
 
+
+enum class BgZoom2D : uint32_t {
+    Original,
+    Zoom,
+};
+
+static const std::string bg_zoom_2d_option = "bg_zoom_2d";
+static const std::vector<recomp::config::ConfigOptionEnumOption> bg_zoom_2d_options = {
+    { BgZoom2D::Original, "original", "Original (4:3)" },
+    { BgZoom2D::Zoom, "zoom", "Zoom to Fill" },
+};
+static std::atomic<bool> bg_zoom_2d{false};
+
+extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = bg_zoom_2d.load(std::memory_order_relaxed) ? 1 : 0;
+}
+
 void marioparty2::init_config() {
     std::filesystem::path app_dir = recompui::file::get_app_folder_path();
     if (!app_dir.empty()) {
@@ -74,6 +93,25 @@ void marioparty2::init_config() {
             if (change_context != recomp::config::OptionChangeContext::Temporary) {
                 see_through_smooth.store(
                     static_cast<SeeThroughModels>(std::get<uint32_t>(cur_value)) == SeeThroughModels::Smooth,
+                    std::memory_order_relaxed);
+            }
+        });
+    graphics.add_enum_option(
+        bg_zoom_2d_option,
+        "2D Backgrounds",
+        "How 2D board backgrounds are displayed in widescreen."
+        "<br/>"
+        "<b>Original (4:3):</b> keeps the full 4:3 background with pillarboxes. "
+        "<b>Zoom to Fill:</b> uniformly zooms in to fill the screen width, cropping the top and bottom.",
+        bg_zoom_2d_options,
+        BgZoom2D::Original
+    );
+    graphics.add_option_change_callback(bg_zoom_2d_option,
+        [](recomp::config::ConfigValueVariant cur_value, recomp::config::ConfigValueVariant,
+           recomp::config::OptionChangeContext change_context) {
+            if (change_context != recomp::config::OptionChangeContext::Temporary) {
+                bg_zoom_2d.store(
+                    static_cast<BgZoom2D>(std::get<uint32_t>(cur_value)) == BgZoom2D::Zoom,
                     std::memory_order_relaxed);
             }
         });
