@@ -137,6 +137,11 @@ set(RT64_INTERPOLATE_RECT_SCROLLS ON)
 # and hand stood still a game frame or more and then jumped a whole pixel, four or five at a window's height, while the
 # 3D around them moved on smoothly.
 set(RT64_SUBPIXEL_TEXRECTS ON)
+# A present is dropped for a newer one only once the newer one's frame is drawn, with RT64_DROP_FOR_DRAWN_PRESENTS, on with
+# Emscripten and here too. Without it RT64 decided before a present's workload whether a newer one was queued, and while
+# its workloads ran two game frames behind the game one always was: Coffin Congestion on Direct3D 12 at 120 Hz dropped
+# every present and showed nothing for 18 s, then one picture for 27 s, while the minigame went on.
+set(RT64_DROP_FOR_DRAWN_PRESENTS ON)
 add_subdirectory(${CMAKE_SOURCE_DIR}/lib/rt64 ${CMAKE_BINARY_DIR}/rt64)
 
 set(BUILD_SHARED_LIBS OFF)
