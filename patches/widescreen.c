@@ -647,10 +647,13 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   close at the bottom, is still in view. The wall's strip drawn over the 3D by func_80102BC0_1817E0_Archerival is
 //   zoomed by its hooks in us.toml.
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
-// - 0x1B, Balloon Burst: each team's platform and its gauges; 1.78, where the gauges are still in view.
-// - 0x1D, Speed Hockey: the rink, its walls and the sockets of each team's score lights; 1.55, where the lights along
-//   the top wall are still in view. Its walls inside the rink and the strip along its bottom, sprites drawn over the
-//   3D, are zoomed with it (widescreen_scene_piece).
+// - 0x1B, Balloon Burst: each team's platform and its gauges, one picture func_8007A7FC_7B3FC draws in its own
+//   rectangles, which the engine's mp_hud_picture_start and mp_hud_picture_end (us.toml's hooks) zoom with the scene;
+//   1.78, where the gauges are still in view.
+// - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
+//   picture (file 0x2D0003) drawn as Balloon Burst's is and zoomed as it is; 1.55, where the lights along the top wall
+//   are still in view. Its walls inside the rink, the strip along its bottom and the lit lights, sprites drawn over
+//   the 3D, are zoomed with it (widescreen_scene_piece).
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
 //   at the floor's near edge is still in view.
 // - 0x24, Toad in the Box: the stage, its curtains and floor; 1.5, where the players standing at its front are still
@@ -720,8 +723,9 @@ s32 widescreen_current_overlay(void) {
 }
 
 // Whether a sprite of attribute attr (its 0x24) is a piece of the zoomed scene's picture drawn over its 3D, to be
-// zoomed with it (us.toml's SprDisp hook, mp_hud_sprite_behind): Speed Hockey's walls inside its rink and the strip
-// along its bottom, 0x1000, where its scores and the rest of its HUD are 0x1008.
+// zoomed with it (us.toml's SprDisp hook, mp_hud_sprite_behind): Speed Hockey's walls inside its rink, the strip
+// along its bottom and each team's lit score lights in their sockets, 0x1000 (func_8001AAAC_1B6AC sets every sprite
+// the minigame makes to it), where the rest of its HUD is 0x1008.
 s32 widescreen_scene_piece(u32 attr) {
     return (scene_zoomed > 0.0f) && (current_overlay == 0x1D) && ((attr & 0xFFFF) == 0x1000);
 }
