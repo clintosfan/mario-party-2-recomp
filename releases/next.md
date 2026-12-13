@@ -1,0 +1,3 @@
+**Changed:**
+
+- **Minigames on a screen-sized picture fill a wide window**: fifteen minigames whose stage is one picture the size of the screen (Coffin Congestion, Hammer Slammer, Give Me a Brake!, Mallet-Go-Round, Bumper Balloon Cars, Rakin' 'em In, Archer-ival, Toad Bandstand, Balloon Burst, Speed Hockey, Magnet Carta, Toad in the Box, Quicksand Cache, Bowser's Big Blast and Deep Sea Salvage) were held at 4:3 with black at the sides. With 2D Backgrounds at Zoom to Fill, each is now zoomed with its players toward the window's sides, as Looney Lumberjacks is, cutting only a little at the top and bottom: each stops where its players, scores and what they play on would start to leave the screen, and is black past that in a wider window. At Original they stay 4:3.

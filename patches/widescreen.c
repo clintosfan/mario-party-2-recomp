@@ -93,7 +93,7 @@ extern Camera* D_800C9B80_CA780;
 #define DEEP_SEA_WIDER 1.02f
 static f32 scene_wider = 1.0f;
 
-// The widest the scene playing is zoomed out to (zoomed_scenes, below), 0 for none.
+// The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
 
 f32 mp_aspect_ratio(void);
@@ -625,55 +625,43 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   func_80104A40_2699F0_LooneyLumberjacks) the players' 3D and their logs stand on, has a tree at its left edge and
 //   the cabin at its right, and nothing past them; 2.0, where the players' feet still show at the bottom. The bank is
 //   scaled as the minigame opens, so it is zoomed by its own hook (widescreen_lumberjacks_bank).
-// - 0x03, Coffin Congestion: the stone room, its round towers, the barred arch and the two lamps on its back wall, is a
-//   2D picture of the screen's size, and the lamps' flickering glow three 3D quads in front of them. Stretched over a
-//   wide window, the glow stayed where the lamps are at 4:3, toward the arch, the lamps out past it.
-// - 0x04, Hammer Slammer (the decomp's; the space tower the players hit to launch their rockets): its space, planets and
-//   a comet, is the engine's tile background (map 0x3D), one picture of the screen's size that shakes as the tower is
-//   hit, and the tower, rockets and seesaw are 3D in front of it. Nothing in it repeats to carry it on with, and a
-//   copy past 4:3 would show its planets twice.
-// - 0x05, Give Me a Brake (Western Land's item minigame): its desert, the cacti and fence with it, is a picture of the
-//   screen's size, and the frame's white clear showed past it. Its sides don't go on from each other, and the cacti and
-//   fence stand on it at their places: carried past 4:3, it would take art the game doesn't have.
-// - 0x06, the item minigame of block stacks in a ring, knocked down with a mallet (the decomp's MalletGoRound; Hammer
-//   Slammer by its players' name): the ruins around the ring end at 4:3's edges, and Baby Bowser, who leaps off their
-//   top left corner as an item is won, stood on in the black past it. Nothing in them repeats to carry them on with: it
-//   would take art the game doesn't have.
-// - 0x09, Bumper Balloon Cars: its arena, the sand and the fence and stands around it, is a 2D picture of the screen's
-//   size, and the cars that drive on the sand are 3D, kept to it as it is at 4:3. Stretched over a wide window, the
-//   sand went on far past where the cars turn back.
-// - 0x0A, Rakin' 'Em In: the ground around the 3D table, the dark pit it stands in and four empty stumps, is a 2D
-//   picture of the screen's size, the stumps behind the players' at 4:3. Stretched over a wide window, the pit was
-//   nearly three times the table's width and the empty stumps stood out at the window's sides.
-// - 0x17, Archerival: the counter, the bushes and the brick wall the targets stand behind are a 2D picture of the
-//   screen's size. Stretched over a wide window, only the wall's middle was drawn, blank grey boxes beside it, and the
-//   targets bunched over the middle. Its sides don't go on from each other, and the targets are placed on its wall:
-//   carried past 4:3, it would take art the game doesn't have.
-// - 0x1B, Balloon Burst: each team's platform and its gauges are in a 2D picture of the screen's size, and the
-//   players stand on it in 3D. Stretched over a wide window, the platforms moved out from under the players.
-// - 0x18, Toad Bandstand: a stage of the screen's size, and past 4:3 the leaves around Toad, seen close as he conducts.
-// - 0x1D, Speed Hockey: the rink, its walls and the sockets of each team's score lights along the top wall are a 2D
-//   picture of the screen's size, and a team's lit lights are sprites drawn on it apart. Stretched over a wide window,
-//   the lit lights stayed at 4:3's places, over the inner sockets' edges, and the outer sockets stood empty.
-// - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard are a 2D picture of
-//   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
-//   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
-// - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
-// - 0x38, Quicksand Cache: the rock ring around the sand is built about as wide as 4:3, its corners short of it.
-// - 0x39, Bowser's Big Blast: the room's side walls end at 4:3's edges.
-// - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off are a 2D picture of the screen's size, and the sea
-//   the players swim in, tinted, and its rocks are 3D that ends at 4:3's edges. Stretched over a wide window, the
-//   picture's sea went on past them beside the water's tinted box. The rocks end 2 pixels short of 4:3's edges too,
-//   and its 3D is drawn 2% wider to reach them (scene_wider).
+// - 0x03, Coffin Congestion: the stone room, the barred arch and the two lamps on its back wall (their flickering glow
+//   three 3D quads in front of them, which a stretch left behind toward the arch); 2.0, the lower row of coffins' feet
+//   cut, what is in them still in view.
+// - 0x04, Hammer Slammer (the space tower the players hit to launch their rockets): its space, planets and a comet, the
+//   engine's tile background (map 0x3D, which background.c's zoom_to_fill zooms as much as the 3D); 1.55, where the
+//   seesaw at the tower's foot and the player swinging at it are still in view.
+// - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, the cacti and fence, a sprite drawn behind the
+//   3D; 1.45, as its ring of carts fills the screen's height and the train runs past its top.
+// - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks; 1.7, where the
+//   player with the mallet below them is still in view.
+// - 0x09, Bumper Balloon Cars: its arena, the sand, the fence and the stands; 1.6, where a car at the sand's near edge
+//   is still in view.
+// - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
+//   stumps are still in view.
+// - 0x17, Archer-ival: the counter, the bushes and the brick wall the targets stand behind; 1.5, where the archer,
+//   close at the bottom, is still in view.
+// - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
+// - 0x1B, Balloon Burst: each team's platform and its gauges; 1.78, where the gauges are still in view.
+// - 0x1D, Speed Hockey: the rink, its walls and the sockets of each team's score lights; 1.55, where the lights along
+//   the top wall are still in view.
+// - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
+//   at the floor's near edge is still in view.
+// - 0x24, Toad in the Box: the stage, its curtains and floor; 1.5, where the players standing at its front are still
+//   in view.
+// - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
+// - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
+// - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
+//   view. Its rocks, 3D, end 2 pixels short of 4:3's edges, and its 3D is drawn 2% wider to reach them (scene_wider).
 typedef struct {
     u8 overlay;
     f32 widest;
 } ZoomedScene;
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x03, 2.0f }, { 0x04, 2.0f }, { 0x05, 2.0f }, { 0x06, 2.0f }, { 0x09, 2.0f }, { 0x0A, 2.0f },
-    { 0x17, 2.0f }, { 0x18, 2.0f }, { 0x1B, 2.0f }, { 0x1D, 2.0f }, { 0x20, 2.0f }, { 0x24, 2.0f },
-    { 0x35, 2.0f }, { 0x38, 2.0f }, { 0x39, 2.0f }, { 0x3C, 2.0f },
+    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
+    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
+    { 0x35, 2.0f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
