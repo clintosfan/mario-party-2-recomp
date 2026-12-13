@@ -637,8 +637,9 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, the cacti and fence, drawn in rectangles of
 //   its own by func_80107608_1045E8_GiveMeABrake and zoomed by its hooks in us.toml; 1.45, as its ring of carts
 //   fills the screen's height and the train runs past its top.
-// - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks; 1.7, where the
-//   player with the mallet below them is still in view.
+// - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks, drawn in rectangles
+//   of its own by func_80104BC8_108388_MalletGoRound and zoomed by its hooks in us.toml; 1.7, where the player with the
+//   mallet below them is still in view.
 // - 0x09, Bumper Balloon Cars: its arena, the sand, the fence and the stands; 1.6, where a car at the sand's near edge
 //   is still in view.
 // - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
