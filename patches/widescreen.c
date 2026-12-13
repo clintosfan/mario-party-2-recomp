@@ -610,7 +610,10 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   Zoom to Fill the map is zoomed to the window's sides (background.c's zoom_to_fill), and the overlay is wide.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x57, 0x70 };
+// - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it. Zoomed as zoomed_scenes'
+//   are, the stage stayed 4:3 wide, a picture neither zoom path catches, while its 3D grew past it to the sky's clouds
+//   and star pieces behind, so it is held at 4:3 until the stage is zoomed with it.
+static const u8 overlays_4x3[] = { 0x24, 0x57, 0x70 };
 
 // The minigames the game draws at 4:3 whose picture is a 2D picture of the screen's size, the players' 3D placed on it,
 // and whose sides don't go on from each other: carried past 4:3 it would take art the game doesn't have, and stretched
@@ -657,8 +660,6 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   the 3D, are zoomed with it (widescreen_scene_piece).
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
 //   at the floor's near edge is still in view.
-// - 0x24, Toad in the Box: the stage, its curtains and floor; 1.5, where the players standing at its front are still
-//   in view.
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
 // - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
@@ -670,8 +671,8 @@ typedef struct {
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
-    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },
+    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x35, 2.0f },
+    { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
