@@ -713,6 +713,13 @@ s32 widescreen_current_overlay(void) {
     return current_overlay;
 }
 
+// Whether a sprite of attribute attr (its 0x24) is a piece of the zoomed scene's picture drawn over its 3D, to be
+// zoomed with it (us.toml's SprDisp hook, mp_hud_sprite_behind): Speed Hockey's walls inside its rink and the strip
+// along its bottom, 0x1000, where its scores and the rest of its HUD are 0x1008.
+s32 widescreen_scene_piece(u32 attr) {
+    return (scene_zoomed > 0.0f) && (current_overlay == 0x1D) && ((attr & 0xFFFF) == 0x1000);
+}
+
 // How much the scene playing is zoomed whole (zoomed_scenes), 1 for not, which background.c's zoom_to_fill zooms its
 // map by.
 f32 widescreen_scene_zoom(void) {
