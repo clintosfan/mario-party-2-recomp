@@ -618,9 +618,11 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // screen's centre until they reach the window's sides, the top and bottom cut, up to the widest each is drawn, past
 // which the window is black beside it (board_back_scene_widest): the picture by lib/mario-party-engine's
 // recomp_hud_scene_zoom, which zooms every sprite as wide as the screen, or by recomp_hud_sprite_zoom where it is
-// narrower, the 3D by the camera's viewport (func_800204C0_210C0). At Original each is drawn at 4:3, as overlays_4x3's
-// are. The widest is where what must stay in view (the HUD, the scores, the players at the edges of their play) is
-// still in view at the top and bottom:
+// narrower, the 3D by the camera's viewport (func_800204C0_210C0). A piece of the picture the game draws over the 3D
+// is zoomed by a hook: a sprite by us.toml's SprDisp hook (widescreen_scene_piece), and what a function draws in its
+// own rectangles by the engine's mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end around it. At Original
+// each is drawn at 4:3, as overlays_4x3's are. The widest is where what must stay in view (the HUD, the scores, the
+// players at the edges of their play) is still in view at the top and bottom:
 // - 0x35, Looney Lumberjacks: its river bank, a sprite of the screen's size (file 0x450009,
 //   func_80104A40_2699F0_LooneyLumberjacks) the players' 3D and their logs stand on, has a tree at its left edge and
 //   the cabin at its right, and nothing past them; 2.0, where the players' feet still show at the bottom. The bank is
@@ -630,9 +632,11 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   cut, what is in them still in view.
 // - 0x04, Hammer Slammer (the space tower the players hit to launch their rockets): its space, planets and a comet, the
 //   engine's tile background (map 0x3D, which background.c's zoom_to_fill zooms as much as the 3D); 1.55, where the
-//   seesaw at the tower's foot and the player swinging at it are still in view.
-// - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, the cacti and fence, a sprite drawn behind the
-//   3D; 1.45, as its ring of carts fills the screen's height and the train runs past its top.
+//   seesaw at the tower's foot and the player swinging at it are still in view. The items in their painted frames,
+//   drawn over the 3D by func_801074B0_FD170_HammerSlammer, are zoomed by its hooks in us.toml.
+// - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, the cacti and fence, drawn in rectangles of
+//   its own by func_80107608_1045E8_GiveMeABrake and zoomed by its hooks in us.toml; 1.45, as its ring of carts
+//   fills the screen's height and the train runs past its top.
 // - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks; 1.7, where the
 //   player with the mallet below them is still in view.
 // - 0x09, Bumper Balloon Cars: its arena, the sand, the fence and the stands; 1.6, where a car at the sand's near edge
@@ -640,11 +644,13 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
 //   stumps are still in view.
 // - 0x17, Archer-ival: the counter, the bushes and the brick wall the targets stand behind; 1.5, where the archer,
-//   close at the bottom, is still in view.
+//   close at the bottom, is still in view. The wall's strip drawn over the 3D by func_80102BC0_1817E0_Archerival is
+//   zoomed by its hooks in us.toml.
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
 // - 0x1B, Balloon Burst: each team's platform and its gauges; 1.78, where the gauges are still in view.
 // - 0x1D, Speed Hockey: the rink, its walls and the sockets of each team's score lights; 1.55, where the lights along
-//   the top wall are still in view.
+//   the top wall are still in view. Its walls inside the rink and the strip along its bottom, sprites drawn over the
+//   3D, are zoomed with it (widescreen_scene_piece).
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
 //   at the floor's near edge is still in view.
 // - 0x24, Toad in the Box: the stage, its curtains and floor; 1.5, where the players standing at its front are still
