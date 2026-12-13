@@ -93,30 +93,24 @@ extern Camera* D_800C9B80_CA780;
 #define DEEP_SEA_WIDER 1.02f
 static f32 scene_wider = 1.0f;
 
-// Looney Lumberjacks (overlay 0x35): its river bank, a sprite of the screen's size (file 0x450009,
-// func_80104A40_2699F0_LooneyLumberjacks) the players' 3D and their logs stand on, has a tree at its left edge and
-// the cabin at its right, and nothing past them; stretched, it slid out from under the players, and its sides don't
-// go on from each other. At 2D Backgrounds' Zoom to Fill the bank and the 3D are zoomed together about the screen's
-// centre until they reach the window's sides (widescreen_lumberjacks_bank and the camera's viewport), the top and
-// bottom cut, up to 2:1, where the players' feet still show at the bottom; past it the window is black beside it. At
-// Original it is drawn at 4:3, as overlays_4x3's are.
-#define LUMBERJACKS_WIDEST 2.0f
-static s32 scene_zoomed = FALSE;
+// The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
+static f32 scene_zoomed = 0.0f;
 
 f32 mp_aspect_ratio(void);
 void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
+void recomp_hud_scene_zoom(f32 widest);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
-// How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to LUMBERJACKS_WIDEST.
+// How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to its widest (zoomed_scenes).
 static f32 scene_zoom(void) {
     f32 widest = mp_aspect_ratio();
 
-    if (!scene_zoomed) {
+    if (scene_zoomed <= 0.0f) {
         return 1.0f;
     }
-    if (widest > LUMBERJACKS_WIDEST) {
-        widest = LUMBERJACKS_WIDEST;
+    if (widest > scene_zoomed) {
+        widest = scene_zoomed;
     }
     return (widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f;
 }
@@ -128,7 +122,7 @@ static f32 scene_zoom(void) {
 void widescreen_lumberjacks_bank(u8* object) {
     u8* group = D_800FA1B0_FADB0[object[0x4C]];
 
-    if (scene_zoomed && (group != NULL)) {
+    if ((scene_zoomed > 0.0f) && (group != NULL)) {
         recomp_hud_sprite_zoom(((void**)(group + 0xC))[0], scene_zoom());
     }
 }
@@ -610,54 +604,75 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 // widescreen_overlay as each loads): the engine keeps black at the window's sides while one plays (board_back.h's
 // board_back_scene_widest, at 4:3), its src/wipe.cpp drawing it over whatever the scene's 3D reaches past 4:3 at the end of each
 // frame (us.toml's hook at func_800286FC_292FC's gDPFullSync), and the camera's view and the HUD stay inside 4:3.
-// - 0x03, Coffin Congestion: the stone room, its round towers, the barred arch and the two lamps on its back wall, is a
-//   2D picture of the screen's size, and the lamps' flickering glow three 3D quads in front of them. Stretched over a
-//   wide window, the glow stayed where the lamps are at 4:3, toward the arch, the lamps out past it.
-// - 0x04, Hammer Slammer (the decomp's; the space tower the players hit to launch their rockets): its space, planets and
-//   a comet, is the engine's tile background (map 0x3D), one picture of the screen's size that shakes as the tower is
-//   hit, and the tower, rockets and seesaw are 3D in front of it. Nothing in it repeats to carry it on with, and a
-//   copy past 4:3 would show its planets twice.
-// - 0x05, Give Me a Brake (Western Land's item minigame): its desert, the cacti and fence with it, is a picture of the
-//   screen's size, and the frame's white clear showed past it. Its sides don't go on from each other, and the cacti and
-//   fence stand on it at their places: carried past 4:3, it would take art the game doesn't have.
-// - 0x06, the item minigame of block stacks in a ring, knocked down with a mallet (the decomp's MalletGoRound; Hammer
-//   Slammer by its players' name): the ruins around the ring end at 4:3's edges, and Baby Bowser, who leaps off their
-//   top left corner as an item is won, stood on in the black past it. Nothing in them repeats to carry them on with: it
-//   would take art the game doesn't have.
-// - 0x09, Bumper Balloon Cars: its arena, the sand and the fence and stands around it, is a 2D picture of the screen's
-//   size, and the cars that drive on the sand are 3D, kept to it as it is at 4:3. Stretched over a wide window, the
-//   sand went on far past where the cars turn back.
-// - 0x0A, Rakin' 'Em In: the ground around the 3D table, the dark pit it stands in and four empty stumps, is a 2D
-//   picture of the screen's size, the stumps behind the players' at 4:3. Stretched over a wide window, the pit was
-//   nearly three times the table's width and the empty stumps stood out at the window's sides.
-// - 0x17, Archerival: the counter, the bushes and the brick wall the targets stand behind are a 2D picture of the
-//   screen's size. Stretched over a wide window, only the wall's middle was drawn, blank grey boxes beside it, and the
-//   targets bunched over the middle. Its sides don't go on from each other, and the targets are placed on its wall:
-//   carried past 4:3, it would take art the game doesn't have.
-// - 0x1B, Balloon Burst: each team's platform and its gauges are in a 2D picture of the screen's size, and the
-//   players stand on it in 3D. Stretched over a wide window, the platforms moved out from under the players.
-// - 0x18, Toad Bandstand: a stage of the screen's size, and past 4:3 the leaves around Toad, seen close as he conducts.
-// - 0x1D, Speed Hockey: the rink, its walls and the sockets of each team's score lights along the top wall are a 2D
-//   picture of the screen's size, and a team's lit lights are sprites drawn on it apart. Stretched over a wide window,
-//   the lit lights stayed at 4:3's places, over the inner sockets' edges, and the outer sockets stood empty.
-// - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard are a 2D picture of
-//   the screen's size, and a board's score is drawn on it apart. Stretched over a wide window, the boards stood empty
-//   at the window's sides, their scores still at 4:3's edges, and the floor went on past where the carts turn back.
-// - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it.
-// - 0x38, Quicksand Cache: the rock ring around the sand is built about as wide as 4:3, its corners short of it.
-// - 0x39, Bowser's Big Blast: the room's side walls end at 4:3's edges.
-// - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off are a 2D picture of the screen's size, and the sea
-//   the players swim in, tinted, and its rocks are 3D that ends at 4:3's edges. Stretched over a wide window, the
-//   picture's sea went on past them beside the water's tinted box. The rocks end 2 pixels short of 4:3's edges too,
-//   and its 3D is drawn 2% wider to reach them (scene_wider).
 // - 0x70, a board's results after each minigame: the board dimmed behind the table is a map of the screen's size
 //   (func_801042D8_410738_Results), which the engine judges 4:3 by its edges each frame; it is 4:3 by its overlay too,
 //   so nothing the HUD aligns to the window's edges is drawn over the black at its sides in any frame. At 2D Backgrounds'
 //   Zoom to Fill the map is zoomed to the window's sides (background.c's zoom_to_fill), and the overlay is wide.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-static const u8 overlays_4x3[] = { 0x03, 0x04, 0x05, 0x06, 0x09, 0x0A, 0x17, 0x18, 0x1B, 0x1D,
-                                   0x20, 0x24, 0x38, 0x39, 0x3C, 0x57, 0x70 };
+static const u8 overlays_4x3[] = { 0x57, 0x70 };
+
+// The minigames the game draws at 4:3 whose picture is a 2D picture of the screen's size, the players' 3D placed on it,
+// and whose sides don't go on from each other: carried past 4:3 it would take art the game doesn't have, and stretched
+// it slid out from under the 3D. At 2D Backgrounds' Zoom to Fill the picture and the 3D are zoomed together about the
+// screen's centre until they reach the window's sides, the top and bottom cut, up to the widest each is drawn, past
+// which the window is black beside it (board_back_scene_widest): the picture by lib/mario-party-engine's
+// recomp_hud_scene_zoom, which zooms every sprite as wide as the screen, or by recomp_hud_sprite_zoom where it is
+// narrower, the 3D by the camera's viewport (func_800204C0_210C0). A piece of the picture the game draws over the 3D
+// is zoomed by a hook: a sprite by us.toml's SprDisp hook (widescreen_scene_piece), and what a function draws in its
+// own rectangles by the engine's mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end around it. At Original
+// each is drawn at 4:3, as overlays_4x3's are. The widest is where what must stay in view (the HUD, the scores, the
+// players at the edges of their play) is still in view at the top and bottom:
+// - 0x35, Looney Lumberjacks: its river bank, a sprite of the screen's size (file 0x450009,
+//   func_80104A40_2699F0_LooneyLumberjacks) the players' 3D and their logs stand on, has a tree at its left edge and
+//   the cabin at its right, and nothing past them; 2.0, where the players' feet still show at the bottom. The bank is
+//   scaled as the minigame opens, so it is zoomed by its own hook (widescreen_lumberjacks_bank).
+// - 0x03, Coffin Congestion: the stone room, the barred arch and the two lamps on its back wall (their flickering glow
+//   three 3D quads in front of them, which a stretch left behind toward the arch); 2.0, the lower row of coffins' feet
+//   cut, what is in them still in view.
+// - 0x04, Hammer Slammer (the space tower the players hit to launch their rockets): its space, planets and a comet, the
+//   engine's tile background (map 0x3D, which background.c's zoom_to_fill zooms as much as the 3D); 1.55, where the
+//   seesaw at the tower's foot and the player swinging at it are still in view. The items in their painted frames,
+//   drawn over the 3D by func_801074B0_FD170_HammerSlammer, are zoomed by its hooks in us.toml.
+// - 0x05, Give Me a Brake! (Western Land's item minigame): its desert, the cacti and fence, drawn in rectangles of
+//   its own by func_80107608_1045E8_GiveMeABrake and zoomed by its hooks in us.toml; 1.45, as its ring of carts
+//   fills the screen's height and the train runs past its top.
+// - 0x06, Mallet-Go-Round (the decomp's MalletGoRound): the ruins around the ring of block stacks, drawn in rectangles
+//   of its own by func_80104BC8_108388_MalletGoRound and zoomed by its hooks in us.toml; 1.7, where the player with the
+//   mallet below them is still in view.
+// - 0x09, Bumper Balloon Cars: its arena, the sand, the fence and the stands; 1.6, where a car at the sand's near edge
+//   is still in view.
+// - 0x0A, Rakin' 'em In: the ground around the 3D table, its pit and the stumps; 1.6, where the near players at their
+//   stumps are still in view.
+// - 0x17, Archer-ival: the counter, the bushes and the brick wall the targets stand behind; 1.5, where the archer,
+//   close at the bottom, is still in view. The wall's strip drawn over the 3D by func_80102BC0_1817E0_Archerival is
+//   zoomed by its hooks in us.toml.
+// - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
+// - 0x1B, Balloon Burst: each team's platform and its gauges, one picture func_8007A7FC_7B3FC draws in its own
+//   rectangles, which the engine's mp_hud_picture_start and mp_hud_picture_end (us.toml's hooks) zoom with the scene;
+//   1.78, where the gauges are still in view.
+// - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
+//   picture (file 0x2D0003) drawn as Balloon Burst's is and zoomed as it is; 1.55, where the lights along the top wall
+//   are still in view. Its walls inside the rink, the strip along its bottom and the lit lights, sprites drawn over
+//   the 3D, are zoomed with it (widescreen_scene_piece).
+// - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
+//   at the floor's near edge is still in view.
+// - 0x24, Toad in the Box: the stage, its curtains and floor; 1.5, where the players standing at its front are still
+//   in view.
+// - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
+// - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
+// - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
+//   view. Its rocks, 3D, end 2 pixels short of 4:3's edges, and its 3D is drawn 2% wider to reach them (scene_wider).
+typedef struct {
+    u8 overlay;
+    f32 widest;
+} ZoomedScene;
+
+static const ZoomedScene zoomed_scenes[] = {
+    { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
+    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
+    { 0x35, 2.0f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },
+};
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
@@ -708,6 +723,20 @@ s32 widescreen_current_overlay(void) {
     return current_overlay;
 }
 
+// Whether a sprite of attribute attr (its 0x24) is a piece of the zoomed scene's picture drawn over its 3D, to be
+// zoomed with it (us.toml's SprDisp hook, mp_hud_sprite_behind): Speed Hockey's walls inside its rink, the strip
+// along its bottom and each team's lit score lights in their sockets, 0x1000 (func_8001AAAC_1B6AC sets every sprite
+// the minigame makes to it), where the rest of its HUD is 0x1008.
+s32 widescreen_scene_piece(u32 attr) {
+    return (scene_zoomed > 0.0f) && (current_overlay == 0x1D) && ((attr & 0xFFFF) == 0x1000);
+}
+
+// How much the scene playing is zoomed whole (zoomed_scenes), 1 for not, which background.c's zoom_to_fill zooms its
+// map by.
+f32 widescreen_scene_zoom(void) {
+    return scene_zoom();
+}
+
 static void tipsy_line_reset(void);
 static void tile_rope_reset(void);
 static void cake_leaving_reset(void);
@@ -733,11 +762,15 @@ void widescreen_overlay(s32 overlay) {
             widest = 4.0f / 3.0f;
         }
     }
-    scene_zoomed = (overlay == 0x35) && recomp_bg_zoom_2d();
-    if (overlay == 0x35) {
-        widest = scene_zoomed ? LUMBERJACKS_WIDEST : 4.0f / 3.0f;
+    scene_zoomed = 0.0f;
+    for (i = 0; i < sizeof(zoomed_scenes) / sizeof(zoomed_scenes[0]); i++) {
+        if (zoomed_scenes[i].overlay == overlay) {
+            scene_zoomed = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 0.0f;
+            widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
+        }
     }
     recomp_hud_sprite_zoom(NULL, 0.0f);
+    recomp_hud_scene_zoom(scene_zoomed);
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;

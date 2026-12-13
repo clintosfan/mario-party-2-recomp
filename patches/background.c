@@ -115,6 +115,7 @@ f32 mp_aspect_ratio(void);
 // src/game/config.cpp's: 1 when 2D Backgrounds is Zoom to Fill. widescreen.c's: the overlay last loaded.
 s32 recomp_bg_zoom_2d(void);
 s32 widescreen_current_overlay(void);
+f32 widescreen_scene_zoom(void);
 
 // The slots past the game's 50, and their tiles.
 static BgSlot extra_slots[SLOTS - GAME_SLOTS];
@@ -352,15 +353,18 @@ static f32 top_edge(void) {
 // scenes whose 3D stands on the picture, which zoomed would move out from under it: the minigames (0x01-0x3C), the
 // ranking after them (0x3D), the boards and their duels (0x3E-0x4A) and Rules Land's board (0x4C), where a Bowser
 // Space's Bowser floated over his platform; and the boot's logos (0x57) and the title and its opening (0x62), whose
-// curtains, logo and PRESS START are laid out on 4:3.
+// curtains, logo and PRESS START are laid out on 4:3. A minigame zoomed whole, its 3D with its picture (widescreen.c's
+// zoomed_scenes), has its map zoomed as much as its 3D is (widescreen_scene_zoom), up to its widest.
 #define ZOOM_KEPT_LAST 0x4C
 #define ZOOM_KEPT_LOGOS 0x57
 #define ZOOM_KEPT_TITLE 0x62
 static void zoom_to_fill(s32 width, f32* left, f32* top, f32* scale) {
     s32 overlay = widescreen_current_overlay();
-    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    f32 zoomed = widescreen_scene_zoom();
+    f32 times = (zoomed > 1.0f) ? zoomed : (mp_aspect_ratio() / (4.0f / 3.0f));
 
-    if ((width <= 0) || (width > 320) || !recomp_bg_zoom_2d() || (times <= 1.0075f) || (overlay <= ZOOM_KEPT_LAST) ||
+    if ((width <= 0) || (width > 320) || !recomp_bg_zoom_2d() || (times <= 1.0075f) ||
+        ((overlay <= ZOOM_KEPT_LAST) && (zoomed <= 1.0f)) ||
         (overlay == ZOOM_KEPT_LOGOS) || (overlay == ZOOM_KEPT_TITLE)) {
         return;
     }
