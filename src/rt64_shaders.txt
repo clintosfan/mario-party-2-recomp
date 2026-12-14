@@ -72,6 +72,26 @@
 0f5a41f9 00888c3f fc121624 ff2fffff 099b100e
 00504dd9 00888c3f fc121624 ff2fffff 099b100e
 00552230 00888cbf fc127e24 fffff3f9 099b100c
+# Missed by plays of chrome and firefox main 248d8ec (models drawn without See-Through Models).
+005049d9 00880c3f fc119623 ff2fffff 0ccb540c
+005049d9 00880cff fc119623 ff2fffff 099b1008
+005049d9 00880c3f fc119623 ff2fffff 0ccb540e
+005049d9 00888c3f fc121624 ff2fffff 0ccb540e
+005049d9 00880cbf fc119623 ff2fffff 0ccb540c
+005049d9 00888c3f fc121624 ff2fffff 0ccb540c
+00504a51 00888cbf fc121624 ff2fffff 0803540e
+00504a51 00880cbf fc119623 ff2fffff 0ccb540e
+00504a51 00888c3f fc121624 ff2fffff 0ccb540e
+005049d8 00880cbf fcffffff fffcf279 0ccb540e
+00553048 00808cbf fcffffff fffcf279 0ccb540b
+005049d9 00880c3f fc119623 ff2fffff 0ccb5408
+00553048 00808c3f fcffffff fffcf279 0ccb540b
+00504a51 00880c3f fc119623 ff2fffff 0ccb540c
+00553048 00008cff fcffffff fffcf279 0ccb540b
+00504a51 00880c3f fc119623 ff2fffff 0ccb540e
+005049d9 00880cbf fcff97ff ff2dfeff 0ccb540e
+00504a51 00880c3f fcff97ff ff2dfeff 0ccb540e
+00504a51 00880cbf fcff97ff ff2dfeff 0ccb540e
 section RulesBoard
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
