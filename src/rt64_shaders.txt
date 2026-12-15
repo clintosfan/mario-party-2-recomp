@@ -104,6 +104,10 @@ c8104a51 00980cbf fcff97ff fffdfe38 0ccb540e
 00504a51 00880c7f fc119623 ff2fffff 0ccb540e
 005049d9 00880c7f fcff97ff ff2dfeff 0ccb540e
 0f0a4000 00808cff fcffffff fffcf279 0ccbfe0b
+# Missed by plays of firefox main 2625470, chrome main 68c9292.
+00504a51 00888cbf fc121624 ff2fffff 0ccb540e
+00504a51 00880c3f fc119623 ff2fffff 0ccb540a
+00504a51 00880cbf fc121624 ff2fffff 0ccb540c
 section RulesBoard
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
