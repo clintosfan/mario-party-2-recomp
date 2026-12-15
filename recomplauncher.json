@@ -3,10 +3,40 @@
   "format": 1,
   "name": "Mario Party 2: Recompiled",
   "repo": "n64hub/mario-party-2-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Mario Party 2 ROM (USA)",
+      "help": "Your own copy of the cartridge, as a .z64 file of 32 MiB. Only the USA release works.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "z64"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "NMWE"
+        ]
+      },
+      "dumps": [
+        {
+          "name": "Mario Party 2 (USA)",
+          "size": 33554432,
+          "crc32": "e58a1955"
+        }
+      ]
+    }
+  ],
   "start": {
     "program": [
       "MarioParty2Recompiled.exe",
       "MarioParty2Recompiled"
+    ],
+    "args": [
+      "--rom={input:game}"
     ]
   },
   "config": [
