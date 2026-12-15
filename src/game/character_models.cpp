@@ -28,8 +28,8 @@
 // calls once omOvlGotoEx has asked for 3D buffers of other sizes than the last, and whose start
 // mp2_character_models_setup is hooked to), since its models and their faces must agree. When the option is changed,
 // a model read in the scene makes the first of those sizes (a u16 at 0x800FFDF2) odd, a size no scene asks for, so the
-// next scene that names its sizes sets its 3D up again with the option's value; the setup clears the odd bit before it
-// uses the size.
+// next scene that names its sizes (omOvlGotoEx, by its flags 1, 2 or 4) finds them changed, names them again
+// (func_8007935C_79F5C, which writes the even size) and sets its 3D up again with the option's value.
 
 #include <cstdint>
 
@@ -77,11 +77,10 @@ namespace {
     }
 }
 
-// A scene sets its 3D up, with the first of its sizes in a2: its models are swapped or not by the option now.
-extern "C" void mp2_character_models_setup(uint8_t* rdram, gpr* size) {
+// A scene sets its 3D up: its models are swapped or not by the option now.
+extern "C" void mp2_character_models_setup(uint8_t* rdram) {
     set = true;
     swapping = mp_character_models::high();
-    *size &= ~(gpr)1;
     MEM_H(0, SIZE_WANTED) = MEM_HU(0, SIZE_WANTED) & ~1;
 }
 

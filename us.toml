@@ -295,7 +295,33 @@ text = "{ void mp_hud_item_at(uint8_t*, int32_t, gpr, gpr); int32_t p = (int32_t
 [[patches.hook]]
 func = "DataRead"
 before_vram = 0x80017680
-text = "{ void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int16_t p = MEM_H(0, (gpr)(int32_t)0x800F93C6); if (file >= 0x86 && file <= 0x8B && p >= 0 && p < 4 && MEM_BU(p * 0x34, (gpr)(int32_t)0x800FD2C4) == file - 0x86) mp_hud_hand_read(rdram, p); }"
+text = "{ uint32_t mp2_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp2_character_model_file(rdram, (uint32_t)ctx->r4); void mp_hud_hand_read(uint8_t*, int32_t); uint32_t file = (uint32_t)ctx->r4; int16_t p = MEM_H(0, (gpr)(int32_t)0x800F93C6); if (file >= 0x86 && file <= 0x8B && p >= 0 && p < 4 && MEM_BU(p * 0x34, (gpr)(int32_t)0x800FD2C4) == file - 0x86) mp_hud_hand_read(rdram, p); }"
+
+# Character Models (src/game/character_models.cpp): DataRead and DataReadTemp(file) read a character's high detail model
+# in place of its low or medium one, a costume's high model for its low one, and the high one's face animation for the
+# low one's, in a scene set up with the option at High Detail. DataRead's hook above goes on with the hand.
+[[patches.hook]]
+func = "DataReadTemp"
+before_vram = 0x800176E4
+text = "{ uint32_t mp2_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp2_character_model_file(rdram, (uint32_t)ctx->r4); }"
+
+# Character Models: a scene setting its 3D up (func_800277B0_283B0) has its models swapped or not by the option from
+# then, and func_8003D8F0_3E4F0 and func_8003DBE8_3E7E8(model, data, 0, name), which make a face's animation and set it
+# playing on the model's texture of that name, look for the high model's face texture in place of the low one's.
+[[patches.hook]]
+func = "func_800277B0_283B0"
+before_vram = 0x800277B0
+text = "{ void mp2_character_models_setup(uint8_t*); mp2_character_models_setup(rdram); }"
+
+[[patches.hook]]
+func = "func_8003D8F0_3E4F0"
+before_vram = 0x8003D8F0
+text = "{ gpr mp2_character_face_name(uint8_t*, gpr); ctx->r7 = mp2_character_face_name(rdram, ctx->r7); }"
+
+[[patches.hook]]
+func = "func_8003DBE8_3E7E8"
+before_vram = 0x8003DBE8
+text = "{ gpr mp2_character_face_name(uint8_t*, gpr); ctx->r7 = mp2_character_face_name(rdram, ctx->r7); }"
 
 # A model the game reads mended before it is built (src/game/model_fixes.cpp: Crazy Cutters' drill, whose quad reached
 # past its frame of the picture, a thin dark line under each drill at a higher resolution). At DataRead's return, where

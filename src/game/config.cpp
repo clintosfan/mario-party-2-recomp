@@ -15,6 +15,7 @@
 #include "recompui/config.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
+#include "../../lib/mario-party-engine/src/character_models.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "marioparty2.h"
@@ -50,6 +51,7 @@ void marioparty2::init_config() {
     general_options.has_mouse_sensitivity = true;
     recomp::config::Config& general = recompui::config::create_general_tab(general_options);
     mp_board_options::add(general);
+    mp_character_models::add(general);
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
     mp_texture_filter::default_nearest(graphics);
