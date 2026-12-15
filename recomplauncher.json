@@ -204,6 +204,30 @@
       }
     },
     {
+      "id": "character_detail",
+      "label": "Character Models",
+      "help": "Which of a character's models the game draws. Each character has a high detail model and less detailed ones, which many minigames and screens use. High Detail: the high detail one everywhere. Takes effect from the next minigame or screen. Original: the one each scene picks, as on the console.",
+      "in": "general",
+      "group": "General",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "character_detail": "\"Original\""
+          }
+        },
+        {
+          "label": "High Detail",
+          "set": {
+            "character_detail": "\"High\""
+          }
+        }
+      ],
+      "defaults": {
+        "character_detail": "\"High\""
+      }
+    },
+    {
       "id": "res_option",
       "label": "Resolution",
       "help": "Sets the output resolution of the game. Original matches the game's original 240p resolution. Original 2x will render at 480p. Auto will scale based on the game window's resolution.",
