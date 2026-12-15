@@ -645,6 +645,28 @@ func = "func_80102BC0_1817E0_Archerival"
 before_vram = 0x80102EC8
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, ctx->r20); }"
 
+# Toad in the Box's stage, drawn over the 3D by func_801097C4_1EF974_ToadInTheBox in rectangles of its own, 40 lines at
+# a time, through the display list's pointer at 0x800FDBCC: the whole stage, then, as its lights blink, its top again.
+# Zoomed with the scene the same way, from the function's start to 0x8010A750, which both of them reach (the second's
+# skip too) before the rectangles the game fills, the dim and a player's column, which the zoom would pass over.
+[[patches.hook]]
+func = "func_801097C4_1EF974_ToadInTheBox"
+before_vram = 0x801097C4
+text = "{ void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
+[[patches.hook]]
+func = "func_801097C4_1EF974_ToadInTheBox"
+before_vram = 0x8010A750
+text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
+
+# The light over a player's column, the G_FILLRECT that function ends with, zoomed with the scene about the screen's
+# centre (patches/widescreen.c, widescreen_toad_box_column): before its second word (v0) is written, the first already
+# at a1. The game's registers are kept around the call, but for the second word it returns.
+[[patches.hook]]
+func = "func_801097C4_1EF974_ToadInTheBox"
+before_vram = 0x8010AAD8
+text = "{ void widescreen_toad_box_column(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; ctx->r5 = ctx->r2; widescreen_toad_box_column(rdram, ctx); gpr w1 = ctx->r2; *ctx = saved; ctx->r2 = w1; }"
+
 # Looney Lumberjacks' river bank zoomed with the 3D to a wide window's sides at 2D Backgrounds' Zoom to Fill
 # (patches/widescreen.c, widescreen_lumberjacks_bank): at the start of the function that runs the bank's object every
 # frame, the object in a0. The game's registers are kept around the call.

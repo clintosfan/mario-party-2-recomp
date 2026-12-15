@@ -610,10 +610,7 @@ RECOMP_PATCH s32 DispCheck(Vec2f* corners) {
 //   Zoom to Fill the map is zoomed to the window's sides (background.c's zoom_to_fill), and the overlay is wide.
 // - 0x57, the boot's logos (Nintendo 64, Nintendo, Hudson): each a 2D picture of the screen's size on black, which a
 //   wide window stretched to its width.
-// - 0x24, Toad in the Box: a stage of the screen's size, and its curtains and floor past it. Zoomed as zoomed_scenes'
-//   are, the stage stayed 4:3 wide, a picture neither zoom path catches, while its 3D grew past it to the sky's clouds
-//   and star pieces behind, so it is held at 4:3 until the stage is zoomed with it.
-static const u8 overlays_4x3[] = { 0x24, 0x57, 0x70 };
+static const u8 overlays_4x3[] = { 0x57, 0x70 };
 
 // The minigames the game draws at 4:3 whose picture is a 2D picture of the screen's size, the players' 3D placed on it,
 // and whose sides don't go on from each other: carried past 4:3 it would take art the game doesn't have, and stretched
@@ -660,6 +657,12 @@ static const u8 overlays_4x3[] = { 0x24, 0x57, 0x70 };
 //   the 3D, are zoomed with it (widescreen_scene_piece).
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
 //   at the floor's near edge is still in view.
+// - 0x24, Toad in the Box: the stage, its curtains and its floor, with the boxes and the players in front of it and
+//   the sky's clouds and star pieces behind it past its sides; 1.5, where the stage's picture ends. The picture is
+//   drawn in rectangles of its own by func_801097C4_1EF974_ToadInTheBox (the whole stage, then its top again as its
+//   lights blink) and zoomed by its hooks in us.toml; unzoomed, it stayed 4:3 while the 3D grew past it to the sky.
+//   The light that function lays over a player's column, a rectangle the game fills, is zoomed with them about the
+//   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides unzoomed.
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
 // - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
@@ -671,8 +674,8 @@ typedef struct {
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
-    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x35, 2.0f },
-    { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },
+    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
+    { 0x35, 2.0f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
@@ -734,6 +737,34 @@ s32 widescreen_scene_piece(u32 attr) {
 // map by.
 f32 widescreen_scene_zoom(void) {
     return scene_zoom();
+}
+
+// Toad in the Box's light over a player's column (func_801097C4_1EF974_ToadInTheBox), a G_FILLRECT 70 pixels wide
+// over the stage, zoomed about the screen's centre as the stage and the players under it are: us.toml's hook, once
+// the game has written the rectangle's first word (its lower right) at cmd and before it writes its second (its upper
+// left), w1, which this returns zoomed. At the scene's widest, 1.5, the columns' edges stay inside 4:3's, the leftmost
+// at 2.5; at 4:3, or at 2D Backgrounds' Original, it is the game's.
+static u32 toad_box_edge(u32 word, f32 zoom) {
+    s32 x = (s32)((word >> 14) & 0x3FF);
+    s32 zoomed = (s32)(SCREEN_WIDTH / 2 + (x - SCREEN_WIDTH / 2) * zoom + 0.5f);
+
+    if (zoomed < 0) {
+        zoomed = 0;
+    }
+    if (zoomed > 0x3FF) {
+        zoomed = 0x3FF;
+    }
+    return (word & ~(0x3FFU << 14)) | ((u32)zoomed << 14);
+}
+
+u32 widescreen_toad_box_column(u32* cmd, u32 w1) {
+    f32 zoom = scene_zoom();
+
+    if (zoom <= 1.0f) {
+        return w1;
+    }
+    cmd[0] = toad_box_edge(cmd[0], zoom);
+    return toad_box_edge(w1, zoom);
 }
 
 static void tipsy_line_reset(void);
