@@ -784,10 +784,12 @@ text = "{ int mp_map_scrolling_fast(void); if (mp_map_scrolling_fast()) ctx->f12
 # part's place (s1, of 0x58 bytes from the queue's start at 0x800F8C58) and its matrix (at 0x44), then its display
 # list through func_800319EC_325EC, back at 0x800327C4. The frame's number is at 0x800FDC98, and its display list
 # starts at 0x800FDBD0, 0x8010116E commands long.
+# The same walk gives each model's data to patches/widescreen.c's widescreen_model_queued (Bowser Slots' hall carried
+# past a wide window's sides), the game's registers kept around the call.
 [[patches.hook]]
 func = "func_800286FC_292FC"
 before_vram = 0x80029094
-text = "{ void mp_model_slot(uint8_t*, int32_t, int32_t, gpr); mp_model_slot(rdram, MEM_BU(0, (gpr)(int32_t)0x800F9914), (int32_t)ctx->r18, ctx->r17); }"
+text = "{ void mp_model_slot(uint8_t*, int32_t, int32_t, gpr); mp_model_slot(rdram, MEM_BU(0, (gpr)(int32_t)0x800F9914), (int32_t)ctx->r18, ctx->r17); void widescreen_model_queued(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r17; widescreen_model_queued(rdram, ctx); *ctx = saved; }"
 
 [[patches.hook]]
 func = "func_800286FC_292FC"

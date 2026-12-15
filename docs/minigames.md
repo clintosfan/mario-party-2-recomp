@@ -27,7 +27,7 @@ issues.
 
 | Minigame | Widescreen | Played | Issues |
 |---|---|---|---|
-| Bowser Slots (0x01) | narrower: 1.45 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Slots%22) |
+| Bowser Slots (0x01) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser+Slots%22) |
 | Roll Out the Barrels (0x02) | narrower: 2.1 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Roll+Out+the+Barrels%22) |
 | Coffin Congestion (0x03) | zoomed to 2.0: the lamps' tops, the lower coffins' feet | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Coffin+Congestion%22) |
 | Hammer Slammer (0x04) | zoomed to 1.55: space above the tower's light, below its seesaw | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Hammer+Slammer%22) |
