@@ -679,8 +679,6 @@ static const ZoomedScene zoomed_scenes[] = {
 // where its stage ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one to the
 // window's edges up to that width and black past it (board_back_scene_widest), the camera's view stopping there, so a
 // window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the stage.
-// - 0x01, Bowser Slots: the hall's side walls and their pillars (file 0x110008), 1.45; a room's walls, which a stretch
-//   would widen with the slot machine's pillars before them.
 // - 0x02, Roll Out the Barrels: the side walls' outer edges, 2.1, past them the clear's teal.
 // - 0x1E, Cake Factory: its conveyor belts' far ends, 1.95; its wall goes on past them (widescreen_cake_wall).
 // - 0x14, Shock, Drop or Roll: the room's corners as the camera turns, 2.35.
@@ -713,7 +711,7 @@ static s32 front_pictures(s32 overlay) {
 }
 
 static const ShortScene short_scenes[] = {
-    { 0x01, 1.45f }, { 0x02, 2.1f }, { 0x14, 2.35f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
+    { 0x02, 2.1f }, { 0x14, 2.35f }, { 0x1E, 1.95f }, { 0x23, 2.66f }, { 0x25, 2.05f },
     { 0x29, 1.8f },  { 0x2F, 1.8f }, { 0x31, 2.0f },  { 0x32, 1.45f }, { 0x3A, 1.8f },  { 0x3B, 1.5f },
 };
 
@@ -1693,6 +1691,70 @@ void widescreen_tile_driver_rope(omObjData* rope) {
         } else {
             tile_rope_settiles[i][1] |= TILE_ROPE_CLAMP_S;
         }
+    }
+}
+
+// Bowser Slots' hall (overlay 0x01, file 0x110003), the room the slot machine stands in: a floor at -1199 and a back
+// wall at z -1505, each across -1200 to 1200, the pillars before them. Past 920 a side each is a strip of its own quads
+// (two of the floor, three of the wall), its texture on at the middle's rate and its light falling off outward, and
+// past 1200 there was nothing: a wide window showed black beside the room, so the minigame was held to 1.45 (at 4:3
+// the outer pillars hide where the wall ends, 4:3's sides 1418 out at the wall). Each strip's outer vertices (x 1200,
+// 20 of them) are moved out to 1500 times as much as the window is wider than 4:3, so the floor and the wall reach
+// past its sides at the back of the room, their texture coordinates on at the quad's own rate (the bricks and the
+// floor's slabs repeat as in the middle, their tiles already wrapping) and their light falling off to the window's
+// sides as it did to 1200. At 4:3, or in a scene drawn at 4:3, they are the game's. At most 7 times 4:3's width, for
+// a window of 9.3:1: a texture coordinate is an s16. us.toml's hook calls this for each model the frame's walk queues (its slot's data),
+// as the engine's mp_model_slot is; the hall's vertices are found as Day at the Races' lawn's are and moved only where
+// they are as the game loads them or as this leaves them.
+#define HALL_VERTICES 546
+#define HALL_INNER 920
+#define HALL_EDGE 1200
+#define HALL_SEEN 1500
+#define HALL_WIDEST 7.0f
+
+typedef struct {
+    u8 outer;
+    u8 inner;   // the vertex at the outer one's height and depth at 920
+    s16 s;      // the outer one's s as the game loads it
+} HallEdge;
+
+static const HallEdge hall_edges[] = {
+    { 2, 1, 0 },     { 3, 0, 0 },     { 6, 5, 0 },     { 7, 4, 0 },     { 14, 17, 0 },
+    { 15, 16, 0 },   { 18, 21, 0 },   { 19, 20, 0 },   { 36, 35, 0 },   { 37, 34, 0 },
+    { 10, 13, 1024 }, { 11, 12, 1024 }, { 28, 27, 1024 }, { 29, 26, 1024 }, { 32, 31, 1024 },
+    { 33, 30, 1024 }, { 40, 43, 1024 }, { 41, 42, 1024 }, { 44, 47, 1024 }, { 45, 46, 1024 },
+};
+#define HALL_EDGES (sizeof(hall_edges) / sizeof(hall_edges[0]))
+
+void widescreen_model_queued(u8* data) {
+    f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
+    ModelVtx* vertices;
+    s32 out;
+    u32 i;
+
+    if ((current_overlay != 0x01) || (data == NULL) || (*(u16*)(data + 0x14) != HALL_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < HALL_EDGES; i++) {
+        ModelVtx* outer = &vertices[hall_edges[i].outer];
+        ModelVtx* inner = &vertices[hall_edges[i].inner];
+        s32 side = (inner->ob[0] < 0) ? -1 : 1;
+
+        if ((inner->ob[0] != side * HALL_INNER) || (outer->ob[0] * side < HALL_EDGE) || (outer->ob[1] != inner->ob[1]) ||
+            (outer->ob[2] != inner->ob[2]) || ((side < 0) != (i < HALL_EDGES / 2))) {
+            return;
+        }
+    }
+    times = (times > HALL_WIDEST) ? HALL_WIDEST : times;
+    out = (board_back_4x3() || (times <= 1.0f + 0.0075f)) ? HALL_EDGE : (s32)(HALL_SEEN * times + 0.5f);
+    for (i = 0; i < HALL_EDGES; i++) {
+        ModelVtx* outer = &vertices[hall_edges[i].outer];
+        ModelVtx* inner = &vertices[hall_edges[i].inner];
+        s32 side = (i < HALL_EDGES / 2) ? -1 : 1;
+
+        outer->ob[0] = side * out;
+        outer->tc[0] = inner->tc[0] + (hall_edges[i].s - inner->tc[0]) * (out - HALL_INNER) / (HALL_EDGE - HALL_INNER);
     }
 }
 
