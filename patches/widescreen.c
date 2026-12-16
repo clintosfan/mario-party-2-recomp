@@ -498,7 +498,9 @@ void widescreen_rainbow_sky(void) {
 // (and a TV's overscan the columns beside them), but those clouds stay in 4:3's middle, and a wide window showed the
 // arch end short of its sides, about 14 of every 320 pixels in, where the curved horizon behind it went on to the edges.
 // In a window wider than 4:3 its rectangles draw columns 22 to 298 over the 320 instead, so every band of the arch
-// reaches the window's sides, 1.16 times as wide; at 4:3, or in a scene drawn at 4:3, they draw the game's.
+// reaches the window's sides, 1.16 times as wide; at 4:3, or in a scene drawn at 4:3, they draw the game's. The
+// picture's last row is empty, and the last rectangle's samples below it read past the picture (into its palette), a
+// line of coloured specks the clouds hid at 4:3, so that rectangle then stops a row short, above it.
 #define LOOK_AWAY_RAINBOW_LEFT 22
 #define LOOK_AWAY_RAINBOW_COLUMNS (SCREEN_WIDTH - 2 * LOOK_AWAY_RAINBOW_LEFT)
 static Gfx* look_away_rainbow_start;
@@ -512,6 +514,7 @@ void widescreen_look_away_start(Gfx** gfx) {
 void widescreen_look_away_rainbow(Gfx** gfx) {
     Gfx* start = look_away_rainbow_start;
     s32 count = *gfx - start;
+    s32 last = -1;
     s32 i;
 
     look_away_rainbow_start = NULL;
@@ -528,7 +531,14 @@ void widescreen_look_away_rainbow(Gfx** gfx) {
         start[i + 1].words.w1 = ((u32)(LOOK_AWAY_RAINBOW_LEFT << 5) << 16) | (start[i + 1].words.w1 & 0xFFFF);
         start[i + 2].words.w1 = ((u32)((LOOK_AWAY_RAINBOW_COLUMNS << 10) / SCREEN_WIDTH) << 16) |
                                 (start[i + 2].words.w1 & 0xFFFF);
+        // Its bottom edge (10.2, exclusive) in w0's low 12 bits, its top in w1's.
+        if ((last < 0) || ((start[i].words.w0 & 0xFFF) > (start[last].words.w0 & 0xFFF))) {
+            last = i;
+        }
         i += 2;
+    }
+    if ((last >= 0) && ((start[last].words.w0 & 0xFFF) - (start[last].words.w1 & 0xFFF) > 4)) {
+        start[last].words.w0 -= 4;
     }
 }
 
