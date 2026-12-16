@@ -233,15 +233,21 @@ text = "{ void mp_hud_front_picture_end(uint8_t*, gpr); mp_hud_front_picture_end
 # only where the game put them, so the jungle's top and left moved at the game's frame rate and broke from the rest.
 # Uncut, each rectangle pairs with itself and the grid moves as one, from the pullback's first step, where the one
 # function hands over to the other: each begins uncut at its picture's first texel.
+# The jungle is zoomed with the scene too, at 2D Backgrounds' Zoom to Fill (zoomed_scenes in patches/widescreen.c), by
+# the engine's mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end in func_8010B710's hooks, after uncut's so the
+# zoom reads the rectangles drawn uncut. Unzoomed, it stayed 4:3 with black beside it, while the flowers and leaves over
+# it were zoomed to the window's sides. These hooks alone zoom the whole jungle, in the close-up, the pullback and play.
+# func_80109388's own rectangles are the score panels under the stage (y 176 down, two boxes from x 24 and x 162) and the
+# notes on them: placed like a HUD, so its hooks stay uncut only. Zoomed, the panels grew and slid from their faces.
 [[patches.hook]]
 func = "func_8010B710_18F3A0_ToadBandstand"
 before_vram = 0x8010B710
-text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); }"
+text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
 [[patches.hook]]
 func = "func_8010B710_18F3A0_ToadBandstand"
 before_vram = 0x8010C7FC
-text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
 [[patches.hook]]
 func = "func_80109388_18D018_ToadBandstand"
