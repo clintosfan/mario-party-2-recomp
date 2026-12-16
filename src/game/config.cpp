@@ -35,7 +35,7 @@ namespace {
     const std::string see_through_models_option = "see_through_models";
     // Read by the game's thread for each part it draws, so kept here rather than looked up each time. A first start has
     // no graphics.json and calls no callback: the default stands.
-    std::atomic<bool> see_through_smooth{false};
+    std::atomic<bool> see_through_smooth{true};
 }
 
 // 1 when See-Through Models is Smooth (src/game/faded_models.cpp, src/game/crane_game_wash.cpp).
@@ -88,7 +88,7 @@ void marioparty2::init_config() {
         "<b>Original:</b> as on the console, where its surfaces overlap, at its seams and edges, it is blended twice, "
         "which draws light and dark lines over it, at a higher resolution as wide as at the console's.",
         see_through_models_options,
-        SeeThroughModels::Original
+        SeeThroughModels::Smooth
     );
     // Called on load too. The Graphics tab also calls it for a change it only previews, which is left out: the setting
     // acts on load and on Apply, as the stock options do.
