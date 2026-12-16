@@ -41,6 +41,10 @@
 // sides is drawn only where the window is wider than 4:3. A board's
 // ground is no sprite but its background's tiles (background.c). Crazy Cutters' paper and wire are sprites, laid out
 // to the window past 4:3's sides (crazy_cutters.c).
+//
+// A picture the game draws as rectangles across the screen RT64 stretches over the window by itself. Where its art
+// stops short of the screen's sides, hidden at 4:3 by what the game draws over its ends, it is drawn from its art's
+// ends instead: Look Away's rainbow (widescreen_look_away_rainbow).
 
 #include "patches.h"
 
@@ -487,6 +491,57 @@ void widescreen_rainbow_sky(void) {
     picture_mirrored(SCREEN_WIDTH);
 }
 
+// Look Away's rainbow (overlay 0x13, file 0x230001, a CI8 picture 320 by 48), drawn by its model's callback
+// func_80102FD8_167D78_LookAway as twelve rectangles of 4 rows each from x 0 to 320, at y 96 to 144: RT64 stretches
+// them over the window, as a rectangle reaching the scissor's right edge. The arch's art spans columns 14 to 305 only,
+// its ends slanting in to columns 22 and 297 at its bottom row; at 4:3 the clouds the game draws over them hide them
+// (and a TV's overscan the columns beside them), but those clouds stay in 4:3's middle, and a wide window showed the
+// arch end short of its sides, about 14 of every 320 pixels in, where the curved horizon behind it went on to the edges.
+// In a window wider than 4:3 its rectangles draw columns 22 to 298 over the 320 instead, so every band of the arch
+// reaches the window's sides, 1.16 times as wide; at 4:3, or in a scene drawn at 4:3, they draw the game's. The
+// picture's last row is empty, and the last rectangle's samples below it read past the picture (into its palette), a
+// line of coloured specks the clouds hid at 4:3, so that rectangle then stops a row short, above it.
+#define LOOK_AWAY_RAINBOW_LEFT 22
+#define LOOK_AWAY_RAINBOW_COLUMNS (SCREEN_WIDTH - 2 * LOOK_AWAY_RAINBOW_LEFT)
+static Gfx* look_away_rainbow_start;
+
+// From us.toml's hook as the callback starts, with where it writes its display list's pointer.
+void widescreen_look_away_start(Gfx** gfx) {
+    look_away_rainbow_start = *gfx;
+}
+
+// From us.toml's hook after the callback has written its last rectangle and its display list's pointer.
+void widescreen_look_away_rainbow(Gfx** gfx) {
+    Gfx* start = look_away_rainbow_start;
+    s32 count = *gfx - start;
+    s32 last = -1;
+    s32 i;
+
+    look_away_rainbow_start = NULL;
+    if ((start == NULL) || (count <= 0) || (count > PICTURE_COMMANDS) || board_back_4x3() ||
+        (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+        return;
+    }
+    for (i = 0; i + 2 < count; i++) {
+        if (((start[i].words.w0 >> 24) != GFX_TEXRECT) || ((start[i + 1].words.w0 >> 24) != GFX_RDPHALF_1) ||
+            ((start[i + 2].words.w0 >> 24) != GFX_RDPHALF_2)) {
+            continue;
+        }
+        // s in 10.5 fixed point, its step in 5.10.
+        start[i + 1].words.w1 = ((u32)(LOOK_AWAY_RAINBOW_LEFT << 5) << 16) | (start[i + 1].words.w1 & 0xFFFF);
+        start[i + 2].words.w1 = ((u32)((LOOK_AWAY_RAINBOW_COLUMNS << 10) / SCREEN_WIDTH) << 16) |
+                                (start[i + 2].words.w1 & 0xFFFF);
+        // Its bottom edge (10.2, exclusive) in w0's low 12 bits, its top in w1's.
+        if ((last < 0) || ((start[i].words.w0 & 0xFFF) > (start[last].words.w0 & 0xFFF))) {
+            last = i;
+        }
+        i += 2;
+    }
+    if ((last >= 0) && ((start[last].words.w0 & 0xFFF) - (start[last].words.w1 & 0xFFF) > 4)) {
+        start[last].words.w0 -= 4;
+    }
+}
+
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     CameraMatrices* matrices = &camera->matrices[D_800FFFD6_100BD6];
@@ -666,7 +721,13 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   lights blink) and zoomed by its hooks in us.toml; unzoomed, it stayed 4:3 while the 3D grew past it to the sky.
 //   The light that function lays over a player's column, a rectangle the game fills, is zoomed with them about the
 //   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides unzoomed.
+// - 0x36, Dizzy Dancing: the music box, its lid, candles and tempo slider and the clouds the record spins over, one
+//   picture with a dark disc painted under the 3D record, which a stretch widened to an oval around the record;
+//   1.8, where the players at the clouds' near edge are still in view. The box's front, the picture's bottom third
+//   drawn again over the 3D by func_8010311C_2707FC_DizzyDancing, is zoomed by its hooks in us.toml.
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
+//   Its rock is a 3D wall, carried on up and out past 1.6 to the window's sides (widescreen_cave_wall), so its scene
+//   is drawn to them (widest 0, as a pattern's) and no black is drawn beside it.
 // - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
 //   view. Its rocks, 3D, end 2 pixels short of 4:3's edges, and its 3D is drawn 2% wider to reach them (scene_wider).
@@ -694,7 +755,7 @@ static const ScenePattern scene_patterns[] = { { 0x1D, 14 } };
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
     { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x53, 2.0f },
+    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x53, 2.0f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
@@ -825,6 +886,9 @@ void widescreen_overlay(s32 overlay) {
             pattern = scene_patterns[i].width;
             widest = 0.0f;
         }
+    }
+    if ((overlay == 0x38) && (scene_zoomed > 0.0f)) {
+        widest = 0.0f; // the cave's wall reaches the window's sides (widescreen_cave_wall)
     }
     recomp_hud_sprite_zoom(NULL, 0.0f);
     recomp_hud_scene_zoom(scene_zoomed);
@@ -1866,12 +1930,105 @@ static const HallEdge hall_edges[] = {
 };
 #define HALL_EDGES (sizeof(hall_edges) / sizeof(hall_edges[0]))
 
+// Quicksand Cache's cave (overlay 0x38): the green rock around the pit is one model of 40 vertices, a wall 824 high
+// (its top at y 0, its foot at -824 on the sand) that curves from z -99 out to -1800 and back on each side, ten quads
+// drawn more than once around the pit, its streaked texture once across each quad and down it from t 8 at the top to
+// 760 at the foot. The camera looks down into the pit, so past the wall's top and its ends there was nothing: the
+// minigame was held to 1.6 and the window black beside it (in Trinity at 1920x1013, n64hub/mario-party-trinity-recomp
+// #97). Wider than 1.6 the wall's 20 top vertices are carried straight up and its two end quads (z -749 to -99, the
+// ones nearest the camera) on along their own line, their texture coordinates on at the wall's own rate, so the rock
+// goes on up and out to the window's edges with its streaks repeating (the tile wraps) and the wall the game draws
+// left as it is: as tall (WALL_RISE) as a point that far up lands on the window's side, about 770 at 1.89 and 2750 at
+// 32:9, and its ends 5/8 as far on. Moved only where the vertices are as the game loads them or as this leaves them,
+// each time the model is queued, so a window resized mid-minigame follows; at 1.6 or narrower, in a scene drawn at 4:3,
+// or with the scene not zoomed (widescreen_overlay), they are the game's. At most WALL_HIGHEST, 4:1.
+#define CAVE_VERTICES 40
+#define WALL_FOOT -824
+#define WALL_RISE 5000.0f
+#define WALL_HIGHEST 3000
+#define WALL_END_Z -99
+#define WALL_END_FROM -749
+
+typedef struct {
+    u8 vertex;
+    s16 t;      // its t as the game loads it
+} WallTop;
+
+static const WallTop wall_tops[] = {
+    { 0, 8 },  { 1, 8 },  { 4, 8 },  { 5, 248 }, { 10, 8 }, { 11, 8 }, { 14, 8 }, { 15, 8 }, { 16, 8 }, { 17, 8 },
+    { 20, 8 }, { 21, 8 }, { 26, 8 }, { 27, 8 },   { 28, 8 }, { 29, 8 }, { 32, 8 }, { 33, 8 }, { 36, 8 }, { 37, 8 },
+};
+#define WALL_TOPS (sizeof(wall_tops) / sizeof(wall_tops[0]))
+
+typedef struct {
+    u8 vertex;  // at z -99
+    u8 from;    // the vertex at its height at z -749, in its quad
+    s16 x;      // its x and s as the game loads it
+    s16 s;
+} WallEnd;
+
+static const WallEnd wall_ends[] = {
+    { 5, 4, -605, 264 }, { 6, 7, -605, 8 }, { 13, 12, 605, 1016 }, { 14, 15, 605, 1016 },
+};
+#define WALL_ENDS (sizeof(wall_ends) / sizeof(wall_ends[0]))
+
+static void widescreen_cave_wall(ModelVtx* vertices) {
+    f32 aspect = mp_aspect_ratio();
+    s32 rise = 0;
+    s32 on;
+    u32 i;
+
+    if ((vertices[0].ob[0] != -349) || (vertices[0].ob[2] != -1705) || (vertices[3].ob[1] != WALL_FOOT) ||
+        (vertices[4].ob[0] != -605) || (vertices[4].ob[2] != WALL_END_FROM) || (vertices[7].ob[0] != -652) ||
+        (vertices[12].ob[0] != 652) || (vertices[15].ob[0] != 605) || (vertices[15].ob[2] != WALL_END_FROM)) {
+        return;
+    }
+    for (i = 0; i < WALL_TOPS; i++) {
+        s32 y = vertices[wall_tops[i].vertex].ob[1];
+
+        if ((y < 0) || (y > WALL_HIGHEST)) {
+            return;
+        }
+    }
+    for (i = 0; i < WALL_ENDS; i++) {
+        ModelVtx* end = &vertices[wall_ends[i].vertex];
+
+        if ((end->ob[2] < WALL_END_Z) || (vertices[wall_ends[i].from].ob[1] != end->ob[1]) ||
+            ((end->ob[1] != WALL_FOOT) && (end->ob[1] < 0))) {
+            return;
+        }
+    }
+    if ((scene_zoomed > 0.0f) && !board_back_4x3() && (aspect > scene_zoomed)) {
+        rise = (s32)(WALL_RISE * (1.0f - scene_zoomed / aspect) + 0.5f);
+        rise = (rise > WALL_HIGHEST) ? WALL_HIGHEST : rise;
+    }
+    on = rise * 5 / 8;
+    for (i = 0; i < WALL_TOPS; i++) {
+        ModelVtx* top = &vertices[wall_tops[i].vertex];
+
+        top->ob[1] = rise;
+        top->tc[1] = wall_tops[i].t - rise * (760 - 8) / -WALL_FOOT;
+    }
+    for (i = 0; i < WALL_ENDS; i++) {
+        ModelVtx* end = &vertices[wall_ends[i].vertex];
+        ModelVtx* from = &vertices[wall_ends[i].from];
+
+        end->ob[0] = wall_ends[i].x + (wall_ends[i].x - from->ob[0]) * on / (WALL_END_Z - WALL_END_FROM);
+        end->ob[2] = WALL_END_Z + on;
+        end->tc[0] = wall_ends[i].s + (wall_ends[i].s - from->tc[0]) * on / (WALL_END_Z - WALL_END_FROM);
+    }
+}
+
 void widescreen_model_queued(u8* data) {
     f32 times = mp_aspect_ratio() / (4.0f / 3.0f);
     ModelVtx* vertices;
     s32 out;
     u32 i;
 
+    if ((current_overlay == 0x38) && (data != NULL) && (*(u16*)(data + 0x14) == CAVE_VERTICES)) {
+        widescreen_cave_wall(*(ModelVtx**)(data + 0x40));
+        return;
+    }
     if ((current_overlay != 0x01) || (data == NULL) || (*(u16*)(data + 0x14) != HALL_VERTICES)) {
         return;
     }
