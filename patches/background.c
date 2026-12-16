@@ -17,6 +17,9 @@
 // its 50, so one in a slot past the game's holds them in board_back_archive's buffer for the slot, and the game's
 // func_8005154C_5214C, which frees them once a tile is decompressed, leaves those. A tile past 4:3 that still takes
 // the heap (in one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there.
+// func_8005154C_5214C took back the tiles the threads had finished by the time it ran, which this PC's speed decided;
+// here it takes back every tile sent, waiting for any not finished yet (tiles_on_their_way), so the heap is the same
+// every frame on any PC.
 //
 // The game keeps the board's camera where a 320x240 picture stays on the map (func_80050E98_51A98, which every board's
 // camera goes through), so at the map's edge the wider picture ran past it, where there are no tiles, and a black
@@ -24,7 +27,9 @@
 // (lib/mario-party-engine's src/aspect_ratio.cpp gives its width), so it stops short of the edge by as much of the
 // map as the window shows past 4:3, and all a 4:3 picture showed there is still on screen. A map narrower than the
 // picture keeps its camera in its middle, with black at both sides. A map no wider than the screen is zoomed to the
-// window's sides at 2D Backgrounds' Zoom to Fill (zoom_to_fill). Everything else is the game's as it was.
+// window's sides at 2D Backgrounds' Zoom to Fill (zoom_to_fill). The camera goes by the shape the game plays by
+// (frame_facts.c's play_aspect_ratio, the window's for now), which online play makes the match's. Everything else is
+// the game's as it was.
 
 #include "patches.h"
 #include "game/malloc.h"
@@ -112,6 +117,8 @@ void func_800A5530_A6130(void* ptr, s32 size);
 s16 func_8007C058_7CC58(s32 arg0, s32 arg1, s32 arg2);
 void func_8007C094_7CC94(s16 saved);
 f32 mp_aspect_ratio(void);
+// frame_facts.c's: the picture's shape the game plays by.
+f32 play_aspect_ratio(void);
 // src/game/config.cpp's: 1 when 2D Backgrounds is Zoom to Fill. widescreen.c's: the overlay last loaded.
 s32 recomp_bg_zoom_2d(void);
 s32 widescreen_current_overlay(void);
@@ -127,6 +134,13 @@ static s32 first_column, first_row;
 static OSMesg read_messages[SLOTS];
 static OSMesg decompress_messages[SLOTS];
 static OSMesg done_messages[SLOTS];
+// Tiles sent to be read and not yet taken back from the decompressing thread's queue. The game's drain took whatever
+// the threads had finished by the time it ran, which depends on the PC's speed, not the game: so a tile's compressed
+// bytes were freed a frame early or late, and the heap and tile_slot's count of tiles on their way to it went with them
+// (two PCs playing online parted there). Here the drain takes every tile sent, waiting for any not finished yet, which
+// is normally none: they have had a frame. So the same tiles are freed on the same frame, on any PC. (From drwienerful's
+// online play for these games, GPL-3.0, which waited for them the same way.)
+static s32 tiles_on_their_way;
 
 _Static_assert(SLOTS - GAME_SLOTS <= BOARD_BACK_ARCHIVES, "a buffer for each slot past the game's");
 
@@ -135,6 +149,8 @@ static BgSlot* slot(s32 i) {
 }
 
 RECOMP_PATCH void func_800513FC_51FFC(void) {
+    // @recomp None on their way yet.
+    tiles_on_their_way = 0;
     // @recomp Queues as long as there are slots.
     osCreateMesgQueue(&D_800DFE68_E0A68, read_messages, SLOTS);
     osCreateMesgQueue(&D_800E12C0_E1EC0, decompress_messages, SLOTS);
@@ -150,6 +166,8 @@ RECOMP_PATCH void func_800513FC_51FFC(void) {
 RECOMP_PATCH void func_8005159C_5219C(void) {
     s32 i;
 
+    // @recomp The threads stop with what they were sent unfinished: nothing to wait for.
+    tiles_on_their_way = 0;
     osJamMesg(&D_800DFE68_E0A68, NULL, OS_MESG_NOBLOCK);
     osJamMesg(&D_800E12C0_E1EC0, NULL, OS_MESG_NOBLOCK);
     func_800514F0_520F0();
@@ -215,7 +233,10 @@ RECOMP_PATCH void func_80051720_52320(void) {
 RECOMP_PATCH void func_8005154C_5214C(void) {
     BgSlot* s;
 
-    while (osRecvMesg(&D_800E13A0_E1FA0, (OSMesg*)&s, OS_MESG_NOBLOCK) == 0) {
+    // @recomp Every tile sent, waiting for those the threads haven't finished yet (tiles_on_their_way says why).
+    while (tiles_on_their_way > 0) {
+        osRecvMesg(&D_800E13A0_E1FA0, (OSMesg*)&s, OS_MESG_BLOCK);
+        tiles_on_their_way--;
         if (s != NULL) {
             // @recomp Not board_back_archive's.
             if (!board_back_own_archive(s->archive)) {
@@ -278,7 +299,9 @@ static BgSlot* tile_slot(u16 tile, s32 games) {
         free_slot->unk2 = tile;
         free_slot->unk1 = bank;
         free_slot->archive = (archive != NULL) ? archive : HuMemMemoryAllocPerm(free_slot->size);
-        osSendMesg(&D_800DFE68_E0A68, free_slot, OS_MESG_NOBLOCK);
+        if (osSendMesg(&D_800DFE68_E0A68, free_slot, OS_MESG_NOBLOCK) == 0) {
+            tiles_on_their_way++;
+        }
         return free_slot;
     }
     return NULL;
@@ -287,7 +310,10 @@ static BgSlot* tile_slot(u16 tile, s32 games) {
 // How much of the map the window shows past each side of the 4:3 picture, at the zoom: a screen x is the map's
 // (x - left) * zoom, and the window reaches 120 * aspect from the picture's middle, as far as the map has room for.
 static f32 map_past_4x3(f32 zoom) {
-    f32 side = 120.0f * mp_aspect_ratio() - 160.0f;
+    // ONLINE PLAY: the camera is game state, so it goes by the shape the game plays by, not the window's: two PCs with
+    // windows of different shapes would part here. Online play makes play_aspect_ratio the match's one shape (the
+    // engine's play aspect); drwienerful's online play kept every PC at 16:9's.
+    f32 side = 120.0f * play_aspect_ratio() - 160.0f;
 
     if (side > D_800DF9C6_E05C6 * zoom - 160.0f) {
         side = D_800DF9C6_E05C6 * zoom - 160.0f;
