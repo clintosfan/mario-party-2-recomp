@@ -45,7 +45,7 @@ issues.
 | Rainbow Run (0x0F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rainbow+Run%22) |
 | Crane Game (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
 | Move to the Music (0x11) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Move+to+the+Music%22) |
-| Bob-omb Barrage (0x12) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
+| Bob-omb Barrage (0x12) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
 | Look Away (0x13) | fills to 3.15: the sky under the rainbow's ends | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Look+Away%22) |
 | Shock, Drop or Roll (0x14) | narrower: 2.35 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shock%2C+Drop+or+Roll%22) |
 | Lights Out (0x15) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lights+Out%22) |
