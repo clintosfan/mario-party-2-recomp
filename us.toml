@@ -725,13 +725,14 @@ func = "func_801097C4_1EF974_ToadInTheBox"
 before_vram = 0x8010AAD8
 text = "{ void widescreen_toad_box_column(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; ctx->r5 = ctx->r2; widescreen_toad_box_column(rdram, ctx); gpr w1 = ctx->r2; *ctx = saved; ctx->r2 = w1; }"
 
-# Looney Lumberjacks' river bank zoomed with the 3D to a wide window's sides at 2D Backgrounds' Zoom to Fill
-# (patches/widescreen.c, widescreen_lumberjacks_bank): at the start of the function that runs the bank's object every
-# frame, the object in a0. The game's registers are kept around the call.
+# Looney Lumberjacks' river bank zoomed with the 3D to a wide window's sides at 2D Backgrounds' Zoom to Fill, and the
+# scene further where the bank ends short of them (patches/widescreen.c, widescreen_lumberjacks_bank): in the function
+# that runs the bank's object every frame, just after SprPosPerspectiveSet placed and sized it, its sprite group's index
+# in s0. The game's registers are kept around the call.
 [[patches.hook]]
 func = "func_80104B5C_269B0C_LooneyLumberjacks"
-before_vram = 0x80104B5C
-text = "{ void widescreen_lumberjacks_bank(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_lumberjacks_bank(rdram, ctx); *ctx = saved; }"
+before_vram = 0x80104C10
+text = "{ void widescreen_lumberjacks_bank(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; widescreen_lumberjacks_bank(rdram, ctx); *ctx = saved; }"
 
 # Dungeon Dash's haze, a sprite over each half of the screen, out to the window's side with the half (patches/widescreen.c,
 # widescreen_dash_haze): at the start of the function that runs a half's haze object every frame, the object in a0. The

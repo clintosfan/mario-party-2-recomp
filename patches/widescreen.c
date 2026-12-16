@@ -107,7 +107,12 @@ void recomp_hud_scene_pattern(s32 width);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
-// How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to its widest (zoomed_scenes).
+// How much further than the window's aspect asks the zoomed scene is zoomed, for its picture to reach the screen's
+// sides (widescreen_lumberjacks_bank), 1 for no further; widescreen_overlay sets it back to 1.
+static f32 scene_closer = 1.0f;
+
+// How much the zoomed scene is zoomed: as much as the window is wider than 4:3, up to its widest (zoomed_scenes), and
+// as much further as its picture needs (scene_closer).
 static f32 scene_zoom(void) {
     f32 widest = mp_aspect_ratio();
 
@@ -117,19 +122,50 @@ static f32 scene_zoom(void) {
     if (widest > scene_zoomed) {
         widest = scene_zoomed;
     }
-    return (widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f;
+    return ((widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f) * scene_closer;
 }
 
-// The bank, from us.toml's hook at the start of the function that runs its object each frame
-// (func_80104B5C_269B0C_LooneyLumberjacks), its sprite group at 0x4C of the object: its sprite zoomed as the 3D is
-// (lib/mario-party-engine's recomp_hud_sprite_zoom), on top of the scale the game zooms it out from as the minigame
-// opens, which the camera follows.
-void widescreen_lumberjacks_bank(u8* object) {
-    u8* group = D_800FA1B0_FADB0[object[0x4C]];
+// The most the bank zooms the scene further (scene_closer): the right pair's close-up needs 1.085.
+#define BANK_CLOSER_MOST 1.2f
 
-    if ((scene_zoomed > 0.0f) && (group != NULL)) {
-        recomp_hud_sprite_zoom(((void**)(group + 0xC))[0], scene_zoom());
+// The bank, from us.toml's hook in the function that runs its object each frame
+// (func_80104B5C_269B0C_LooneyLumberjacks), just after the game placed and sized it for the frame by its camera
+// (SprPosPerspectiveSet), its sprite group's index: its sprite zoomed as the 3D is (lib/mario-party-engine's
+// recomp_hud_sprite_zoom), on top of the scale the game zooms it out from as the minigame opens, which the camera
+// follows. The sprite, a picture of the screen's size, is drawn about its place (0x48, 0x4C) at its scale (0x50, 0x54)
+// times the camera's (0x60, 0x64). In the winners' close-up the camera grows it 1.77 times about where it puts the
+// world's middle, x 25 for the pair on the right, so the game's own bank ends at x 307.5, short of the screen's right
+// edge, and its 4:3 picture is black past that (a TV's overscan hid it); zoomed to a 2340x1234 window's sides, that was
+// the window's right 95 pixels. So the scene is zoomed as much further as the bank needs to reach the screen's sides
+// (scene_closer), its 3D with it, about the screen's middle, which cuts the close-up's top and bottom a little more.
+void widescreen_lumberjacks_bank(s32 index) {
+    u8* group = D_800FA1B0_FADB0[index];
+    u8* sprite;
+    f32 middle = SCREEN_WIDTH / 2.0f;
+    f32 at, half, left, right;
+
+    if ((scene_zoomed <= 0.0f) || (group == NULL)) {
+        return;
     }
+    sprite = ((u8**)(group + 0xC))[0];
+    at = *(f32*)(sprite + 0x48);
+    half = middle * *(f32*)(sprite + 0x50) * *(f32*)(sprite + 0x60);
+    // How far its left and right edges are from the screen's middle.
+    left = middle - (at - half);
+    right = at + half - middle;
+    scene_closer = 1.0f;
+    if ((left > 0.0f) && (right > 0.0f)) {
+        if (middle > left * scene_closer) {
+            scene_closer = middle / left;
+        }
+        if (middle > right * scene_closer) {
+            scene_closer = middle / right;
+        }
+        if (scene_closer > BANK_CLOSER_MOST) {
+            scene_closer = BANK_CLOSER_MOST;
+        }
+    }
+    recomp_hud_sprite_zoom(sprite, scene_zoom());
 }
 
 void mp_model_camera(s32 camera, Mtx* view, Mtx* projection);
@@ -682,7 +718,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x35, Looney Lumberjacks: its river bank, a sprite of the screen's size (file 0x450009,
 //   func_80104A40_2699F0_LooneyLumberjacks) the players' 3D and their logs stand on, has a tree at its left edge and
 //   the cabin at its right, and nothing past them; 2.0, where the players' feet still show at the bottom. The bank is
-//   scaled as the minigame opens, so it is zoomed by its own hook (widescreen_lumberjacks_bank).
+//   scaled as the minigame opens, so it is zoomed by its own hook (widescreen_lumberjacks_bank), which zooms the scene
+//   further where the winners' close-up leaves the bank short of the screen's sides, a 4:3 window's too.
 // - 0x03, Coffin Congestion: the stone room, the barred arch and the two lamps on its back wall (their flickering glow
 //   three 3D quads in front of them, which a stretch left behind toward the arch); 2.0, the lower row of coffins' feet
 //   cut, what is in them still in view.
@@ -874,6 +911,7 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     scene_zoomed = 0.0f;
+    scene_closer = 1.0f;
     for (i = 0; i < sizeof(zoomed_scenes) / sizeof(zoomed_scenes[0]); i++) {
         if (zoomed_scenes[i].overlay == overlay) {
             scene_zoomed = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 0.0f;
