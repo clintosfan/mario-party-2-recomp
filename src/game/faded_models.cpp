@@ -18,9 +18,12 @@
 // their render modes changed for that pass.
 //
 // A faded material (a blend that compares depth and does not write it, not a decal) is, in the first pass, one that
-// writes depth and leaves the picture as it was (IN x 0 + MEMORY x 1), and in the second one that blends where its
-// depth is the one written (ZMODE_DEC). Its other materials draw nothing in the first pass (the same blend, with no
-// depth) and are as they were in the second. A part with no faded material is drawn as it was, once.
+// writes depth and leaves the picture as it was (IN x 0 + MEMORY x 1), and in the second itself: between gEXPushDepth
+// and gEXPopDepth, RT64 draws what compares depth and writes none a hair nearer, so it blends where its depth is the
+// one the first pass wrote and not behind it. A decal (ZMODE_DEC) would too, but RT64 reads the depth buffer as a
+// texture for a decal, which at a high resolution costs a frame its pace once a scene has dozens of parts. Its other
+// materials draw nothing in the first pass (the same blend, with no depth) and are as they were in the second. A part
+// with no faded material is drawn as it was, once.
 //
 // Graphics' See-Through Models setting (src/game/config.cpp) turns it off: Original draws each part once, as the game
 // does.
@@ -107,7 +110,7 @@ namespace {
             uint32_t depth = faded(mode) ? (Z_CMP | Z_UPD) : 0;
             return BLEND_KEEP | FORCE_BL | IM_RD | depth | (mode & COVERAGE);
         }
-        return faded(mode) ? ((mode & ~ZMODE_MASK) | ZMODE_DEC) : mode;
+        return mode;
     }
 
     void put(uint8_t* rdram, gpr& to, const GfxCommand& command) {
