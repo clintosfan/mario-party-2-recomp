@@ -484,6 +484,20 @@ func = "func_80102F3C_1448CC_RainbowRun"
 before_vram = 0x80103638
 text = "{ void widescreen_rainbow_sky(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_rainbow_sky(rdram, ctx); *ctx = saved; }"
 
+# Look Away's rainbow drawn from the art's ends to the window's sides (patches/widescreen.c,
+# widescreen_look_away_start and widescreen_look_away_rainbow): func_80102FD8_167D78_LookAway, its model's callback,
+# as it starts, with its display list's pointer's address in a0, and after it has stored the pointer past its last
+# rectangle, the address in s5. The game's registers are kept around each call.
+[[patches.hook]]
+func = "func_80102FD8_167D78_LookAway"
+before_vram = 0x80102FF4
+text = "{ void widescreen_look_away_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_look_away_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_80102FD8_167D78_LookAway"
+before_vram = 0x801032DC
+text = "{ void widescreen_look_away_rainbow(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r21; widescreen_look_away_rainbow(rdram, ctx); *ctx = saved; }"
+
 [[patches.hook]]
 func = "func_801047F0_225D20_TipsyTourney"
 before_vram = 0x80104938

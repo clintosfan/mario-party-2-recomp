@@ -41,6 +41,10 @@
 // sides is drawn only where the window is wider than 4:3. A board's
 // ground is no sprite but its background's tiles (background.c). Crazy Cutters' paper and wire are sprites, laid out
 // to the window past 4:3's sides (crazy_cutters.c).
+//
+// A picture the game draws as rectangles across the screen RT64 stretches over the window by itself. Where its art
+// stops short of the screen's sides, hidden at 4:3 by what the game draws over its ends, it is drawn from its art's
+// ends instead: Look Away's rainbow (widescreen_look_away_rainbow).
 
 #include "patches.h"
 
@@ -485,6 +489,57 @@ void widescreen_music_sky(void) {
 // turned back at each side, as in a mirror, and again at each of its sides further out.
 void widescreen_rainbow_sky(void) {
     picture_mirrored(SCREEN_WIDTH);
+}
+
+// Look Away's rainbow (overlay 0x13, file 0x230001, a CI8 picture 320 by 48), drawn by its model's callback
+// func_80102FD8_167D78_LookAway as twelve rectangles of 4 rows each from x 0 to 320, at y 96 to 144: RT64 stretches
+// them over the window, as a rectangle reaching the scissor's right edge. The arch's art spans columns 14 to 305 only,
+// its ends slanting in to columns 22 and 297 at its bottom row; at 4:3 the clouds the game draws over them hide them
+// (and a TV's overscan the columns beside them), but those clouds stay in 4:3's middle, and a wide window showed the
+// arch end short of its sides, about 14 of every 320 pixels in, where the curved horizon behind it went on to the edges.
+// In a window wider than 4:3 its rectangles draw columns 22 to 298 over the 320 instead, so every band of the arch
+// reaches the window's sides, 1.16 times as wide; at 4:3, or in a scene drawn at 4:3, they draw the game's. The
+// picture's last row is empty, and the last rectangle's samples below it read past the picture (into its palette), a
+// line of coloured specks the clouds hid at 4:3, so that rectangle then stops a row short, above it.
+#define LOOK_AWAY_RAINBOW_LEFT 22
+#define LOOK_AWAY_RAINBOW_COLUMNS (SCREEN_WIDTH - 2 * LOOK_AWAY_RAINBOW_LEFT)
+static Gfx* look_away_rainbow_start;
+
+// From us.toml's hook as the callback starts, with where it writes its display list's pointer.
+void widescreen_look_away_start(Gfx** gfx) {
+    look_away_rainbow_start = *gfx;
+}
+
+// From us.toml's hook after the callback has written its last rectangle and its display list's pointer.
+void widescreen_look_away_rainbow(Gfx** gfx) {
+    Gfx* start = look_away_rainbow_start;
+    s32 count = *gfx - start;
+    s32 last = -1;
+    s32 i;
+
+    look_away_rainbow_start = NULL;
+    if ((start == NULL) || (count <= 0) || (count > PICTURE_COMMANDS) || board_back_4x3() ||
+        (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+        return;
+    }
+    for (i = 0; i + 2 < count; i++) {
+        if (((start[i].words.w0 >> 24) != GFX_TEXRECT) || ((start[i + 1].words.w0 >> 24) != GFX_RDPHALF_1) ||
+            ((start[i + 2].words.w0 >> 24) != GFX_RDPHALF_2)) {
+            continue;
+        }
+        // s in 10.5 fixed point, its step in 5.10.
+        start[i + 1].words.w1 = ((u32)(LOOK_AWAY_RAINBOW_LEFT << 5) << 16) | (start[i + 1].words.w1 & 0xFFFF);
+        start[i + 2].words.w1 = ((u32)((LOOK_AWAY_RAINBOW_COLUMNS << 10) / SCREEN_WIDTH) << 16) |
+                                (start[i + 2].words.w1 & 0xFFFF);
+        // Its bottom edge (10.2, exclusive) in w0's low 12 bits, its top in w1's.
+        if ((last < 0) || ((start[i].words.w0 & 0xFFF) > (start[last].words.w0 & 0xFFF))) {
+            last = i;
+        }
+        i += 2;
+    }
+    if ((last >= 0) && ((start[last].words.w0 & 0xFFF) - (start[last].words.w1 & 0xFFF) > 4)) {
+        start[last].words.w0 -= 4;
+    }
 }
 
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
