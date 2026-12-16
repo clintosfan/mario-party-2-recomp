@@ -233,15 +233,21 @@ text = "{ void mp_hud_front_picture_end(uint8_t*, gpr); mp_hud_front_picture_end
 # only where the game put them, so the jungle's top and left moved at the game's frame rate and broke from the rest.
 # Uncut, each rectangle pairs with itself and the grid moves as one, from the pullback's first step, where the one
 # function hands over to the other: each begins uncut at its picture's first texel.
+# The jungle is zoomed with the scene too, at 2D Backgrounds' Zoom to Fill (zoomed_scenes in patches/widescreen.c), by
+# the engine's mp_hud_zoomed_picture_start and mp_hud_zoomed_picture_end in func_8010B710's hooks, after uncut's so the
+# zoom reads the rectangles drawn uncut. Unzoomed, it stayed 4:3 with black beside it, while the flowers and leaves over
+# it were zoomed to the window's sides. These hooks alone zoom the whole jungle, in the close-up, the pullback and play.
+# func_80109388's own rectangles are the score panels under the stage (y 176 down, two boxes from x 24 and x 162) and the
+# notes on them: placed like a HUD, so its hooks stay uncut only. Zoomed, the panels grew and slid from their faces.
 [[patches.hook]]
 func = "func_8010B710_18F3A0_ToadBandstand"
 before_vram = 0x8010B710
-text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); }"
+text = "{ void mp_hud_uncut_start(uint8_t*, gpr, uint32_t); void mp_hud_zoomed_picture_start(uint8_t*, gpr); mp_hud_uncut_start(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); mp_hud_zoomed_picture_start(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
 [[patches.hook]]
 func = "func_8010B710_18F3A0_ToadBandstand"
 before_vram = 0x8010C7FC
-text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); }"
+text = "{ void mp_hud_uncut_end(uint8_t*, gpr, uint32_t); void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_uncut_end(rdram, (gpr)(int32_t)0x800FDBCC, 0x8010B710); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
 [[patches.hook]]
 func = "func_80109388_18D018_ToadBandstand"
@@ -1001,6 +1007,30 @@ text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_de
 func = "func_801082F4_151E14_CraneGame"
 before_vram = 0x80108804
 text = "{ void mp2_crane_wash_decal_front(uint8_t*, gpr, int); mp2_crane_wash_decal_front(rdram, ctx->r18, 0); }"
+
+# The beam's light on each thing it lights, drawn as each of its parts again (a decal at the part's matrix of the
+# queue), tagged as that part (lib/mario-party-engine/src/model_ids.cpp, mp_model_again, says why: Mario Party 1's
+# Crane Game draws its claw's shadow so). Untagged, a frame between drew a part's light at another matrix than the
+# part's, and the light on a character under the beam was gone for a frame, or cut off (#117).
+# func_8010887C_15239C_CraneGame draws the parts of the model in s5, its part number in s3: each part's gSPMatrix of the
+# matrix at 0x44 of its queue entry (the queue's 0x58-byte entries at 0x800F8C58; its place there the halfword at 2 of
+# the 8-byte entry, at the part's byte 0x2F, of the model's table at 0x800FDC48 by its byte 0; the part's 0x68 bytes at
+# the model's 0x64) is already in the list (s2, past it) at 0x80108A70, where the part wasn't left out for lying outside
+# the light, its matrix in s1. The tag goes in before that command, and its display list is in by 0x80108CB8.
+# The light stays a decal, as the game draws it: mp_model_again_pop draws a part's draw again as a test of depth
+# instead (shadow_tested, for Mario Party 1's claw shadow) where the render mode and projection it finds say so, and
+# here it found them for some of the light's draws and not others (a debug run: about 7,400 drawn so, 5,600 left
+# decals), on Original too. A gDPPipeSync after the part's display list leaves each a decal (shadow_tested leaves a
+# draw with anything but calls after its first one); Smooth's gEXSetDecalFront around the pass stays what changes it.
+[[patches.hook]]
+func = "func_8010887C_15239C_CraneGame"
+before_vram = 0x80108A70
+text = "{ gpr mp_model_again(uint8_t*, gpr, int32_t, gpr, int32_t, gpr, int32_t); gpr part = (gpr)(int32_t)MEM_W(0x64, ctx->r21) + (gpr)(int32_t)((int32_t)ctx->r19 * 0x68); gpr parts = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)(0x800FDC48 + MEM_BU(0, ctx->r21) * 4)); int32_t place = (int16_t)MEM_H(2, parts + (gpr)(int32_t)(MEM_BU(0x2F, part) * 8)); gpr matrix = ctx->r18 - 8; uint32_t word0 = MEM_W(0, matrix); uint32_t word1 = MEM_W(4, matrix); gpr at = mp_model_again(rdram, matrix, place, ctx->r17, (int32_t)MEM_W(0, (gpr)(int32_t)0x800FDC98), (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800FDBD0), MEM_HU(0, (gpr)(int32_t)0x8010116E) * 8); if (at != matrix) { MEM_W(0, at) = word0; MEM_W(4, at) = word1; ctx->r18 = at + 8; } }"
+
+[[patches.hook]]
+func = "func_8010887C_15239C_CraneGame"
+before_vram = 0x80108CB8
+text = "{ gpr mp_model_again_pop(uint8_t*, gpr); MEM_W(0, ctx->r18) = (int32_t)0xE7000000; MEM_W(4, ctx->r18) = 0; ctx->r18 = mp_model_again_pop(rdram, ctx->r18 + 8); }"
 
 # Rainbow Run's backdrop wraps from the scissor's bottom to the screen's top in strips, and one across the bottom was
 # drawn only there, the top rows left black (src/game/rainbow_run_sky.cpp): after func_80102F3C_1448CC_RainbowRun has

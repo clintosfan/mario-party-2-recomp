@@ -731,6 +731,10 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
 //   view. Its rocks, 3D, end 2 pixels short of 4:3's edges, and its 3D is drawn 2% wider to reach them (scene_wider).
+// - 0x53, a Bowser Space (his roulette and its events, Bowser's Multiplying Toads among them): Bowser's room, his stone
+//   platform part of its picture (a map, background.c's zoom_to_fill), his 3D standing on it. Zoomed alone, the map
+//   slid the platform down from under him and he hovered over a gap; 2.0, where his tallest pose (arms up, as he
+//   cheers an event on) reaches the window's top.
 typedef struct {
     u8 overlay;
     f32 widest;
@@ -751,7 +755,7 @@ static const ScenePattern scene_patterns[] = { { 0x1D, 14 } };
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
     { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
-    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },
+    { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x53, 2.0f },
 };
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
@@ -2073,4 +2077,32 @@ void widescreen_board_shown(f32* screen) {
     } else {
         screen[0] = (screen[0] + past < 160.0f) ? screen[0] + past : 160.0f;
     }
+}
+
+// A Bowser Space's (0x53) text box. The game opens Bowser's first line at y 45 of 240, above his eyes, and each of his
+// later lines at y 80 (the overlay's other 15 callers of func_8005AAC0_5B6C0), across his eyes; zoomed whole with his
+// room (zoomed_scenes) in a wide window, those later lines covered his face; there they open at his first line's y.
+// Not zoomed (4:3, or 2D Backgrounds at Original), they stay at the game's y. func_8005AAC0_5B6C0 as the game has it,
+// the y moved.
+s16 func_800888A8_894A8(s16 x, s16 y, s16 w, s16 h, s32 a4, s32 a5);
+void func_80089B2C_8A72C(s16 window, s32 value);
+void func_8008D88C_8E48C(s16 window);
+void func_80089284_89E84(s16 window, s32 a, s32 b);
+void func_80089A48_8A648(s16 window, s32 value);
+
+#define BOWSER_LINE_Y       0x50
+#define BOWSER_FIRST_LINE_Y 0x2D
+
+RECOMP_PATCH s16 func_8005AAC0_5B6C0(s16 x, s16 y, s16 w, s16 h) {
+    s16 window;
+
+    if ((current_overlay == 0x53) && (y == BOWSER_LINE_Y) && (scene_zoom() > 1.0f)) {
+        y = BOWSER_FIRST_LINE_Y;
+    }
+    window = func_800888A8_894A8(x, y, w, h, 0, 0);
+    func_80089B2C_8A72C(window, 0xC8);
+    func_8008D88C_8E48C(window);
+    func_80089284_89E84(window, 0x40, 0x40);
+    func_80089A48_8A648(window, 0);
+    return window;
 }
