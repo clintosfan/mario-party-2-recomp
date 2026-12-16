@@ -900,18 +900,6 @@ void widescreen_hexagon_lava(omObjData* stage) {
     stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.35f);
 }
 
-// Bob-omb Barrage's field (overlay 0x12, file 0x220000), the first of the stage's 32 models
-// (func_801036F0_161A10_BobOmbBarrage makes them; the pond is the third, its texture scrolled by the stage's frame
-// function): seen from above at a slant, its sides run from its far edge, 1.53 wide at the screen's top, out to the
-// screen's sides lower down, and a wider window showed black in the top corners past them. Its ground is a mottled
-// pixel texture that reads the same wider, and the pond, the rocks, the grass and the players are models and objects of
-// their own that keep their size and places. As Lava Tile Isle's lava, it takes the object's scale, so the object's is
-// widened, in a window wider than 4:3 only. us.toml's hook calls this each frame as the stage's frame function starts
-// (func_80103D58_162078_BobOmbBarrage), with the stage's object in a0; nothing writes the stage's scale.
-void widescreen_bomb_field(omObjData* stage) {
-    stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.53f);
-}
-
 // Bombs Away's sea (overlay 0x2B, file 0x3B0005), a model of no object's (func_80102800_218BF0_BombsAway makes it and
 // keeps its number at 0x8010DB24): its far corners, where it meets the horizon, end at 1.85, and a wider window showed
 // black past them beside the sky's picture. Its water reads the same wider, and the island, the ship and the players are
@@ -1040,6 +1028,99 @@ void widescreen_races_lawn(void) {
         v->ob[2] = to[1];
         v->tc[0] = to[2];
         v->tc[1] = to[3];
+    }
+}
+
+// Bob-omb Barrage's field (overlay 0x12, file 0x220000), the first of the stage's 32 models
+// (func_801036F0_161A10_BobOmbBarrage makes them): the ground, the pond's bank and its basin in one, 3992 wide (x -1996
+// to 1996) and 3297 deep, its texture laid flat across it from side to side (s 0 to 2048). The pond's water is the
+// third model, 1862 wide, and fills the basin to the bank. Seen from above at a slant, the field's sides run from its
+// far corners, 1.28 wide at the screen's top, out to the screen's sides lower down, and a wide window showed black in
+// the top corners past them. Its scale can't widen it: the bank went out with it and the water didn't, which left dry
+// dirt at the pond's two sides. So its four corners, its only vertices at its sides, are moved out to three times as
+// far (5988), their texture coordinates on at the same rate: the bank, the basin and the ground inside keep their
+// places, and the sides are past a window as wide as 32:9 (3.8 wide at the top). The ground's texture (64 by 64, s 0
+// to 2048 from side to side) is clamped, which drew its edge's texels out in streaks across what the ground gains, so
+// it is mirrored in s instead, its seven tiles in the field's first display list (the first of the list at 0x2C of the
+// model's data), the ground going on past each side as it looks beside it. The corners are 18 of the model's
+// vertices, found as Day at the Races' lawn's are and moved only where they are as the game loads them or as this
+// leaves them; the tiles are changed only where they are the game's or this's. Both are back in a window no wider
+// than 4:3, which shows the field as the game draws it (its texture coordinates there stay within the texture, where
+// mirrored and clamped are the same). us.toml's hook calls this each frame as the stage's frame function starts
+// (func_80103D58_162078_BobOmbBarrage), with the stage's object in a0.
+#define BOMB_FIELD_VERTICES 279
+#define BOMB_FIELD_SIDE 1996
+#define BOMB_FIELD_WIDE (3 * BOMB_FIELD_SIDE)
+#define BOMB_FIELD_FAR -1799
+#define BOMB_FIELD_NEAR 1498
+
+static const u8 bomb_field_corners[] = { 5, 6, 16, 17, 19, 24, 31, 32, 41, 44, 56, 57, 64, 67, 72, 76, 85, 86 };
+
+#define BOMB_FIELD_CORNERS (sizeof(bomb_field_corners) / sizeof(bomb_field_corners[0]))
+
+// The ground's tile: G_SETTILE of tile 0, CI 4-bit, 8 words a line, t clamped with a mask of 6, s's mode (bits 8 and
+// 9) clamped (2) as the game has it or mirrored (1), with a mask of 6.
+#define BOMB_GROUND_TILE_W0 0xF5400800u
+#define BOMB_GROUND_TILE_W1 0x00098060u
+#define BOMB_TILE_S_MODE 0x300u
+#define BOMB_TILE_S_CLAMP 0x200u
+#define BOMB_TILE_S_MIRROR 0x100u
+// The field's first display list is 0x100 commands, to its G_ENDDL; a walk stops past this many.
+#define BOMB_FIELD_COMMANDS 0x200
+
+// The texture's s at x across the field, 0 at its left side and 2048 at its right.
+static s16 bomb_field_s(s32 x) {
+    return (s16)(1024 + x * 1024 / BOMB_FIELD_SIDE);
+}
+
+// Whether v is one of the field's corners, at the game's place (side BOMB_FIELD_SIDE) or moved out (BOMB_FIELD_WIDE).
+static s32 bomb_field_corner_at(ModelVtx* v, s32 side) {
+    s32 x = (v->ob[0] < 0) ? -side : side;
+
+    return ((v->ob[0] == x) && ((v->ob[2] == BOMB_FIELD_FAR) || (v->ob[2] == BOMB_FIELD_NEAR)) &&
+            (v->tc[0] == bomb_field_s(x)));
+}
+
+void widescreen_bomb_field(omObjData* stage) {
+    u8* data;
+    ModelVtx* vertices;
+    u32** lists;
+    u32* command;
+    s32 side = (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) ? BOMB_FIELD_WIDE : BOMB_FIELD_SIDE;
+    u32 i;
+
+    if ((stage == NULL) || (stage->model == NULL)) {
+        return;
+    }
+    data = D_800FC834_FD434[stage->model[0]].data;
+    if ((data == NULL) || (*(u16*)(data + 0x14) != BOMB_FIELD_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < BOMB_FIELD_CORNERS; i++) {
+        ModelVtx* v = &vertices[bomb_field_corners[i]];
+
+        if (!bomb_field_corner_at(v, BOMB_FIELD_SIDE) && !bomb_field_corner_at(v, BOMB_FIELD_WIDE)) {
+            return;
+        }
+    }
+    for (i = 0; i < BOMB_FIELD_CORNERS; i++) {
+        ModelVtx* v = &vertices[bomb_field_corners[i]];
+        s32 x = (v->ob[0] < 0) ? -side : side;
+
+        v->ob[0] = (s16)x;
+        v->tc[0] = bomb_field_s(x);
+    }
+    lists = *(u32***)(data + 0x2C);
+    if ((lists == NULL) || (lists[0] == NULL)) {
+        return;
+    }
+    for (command = lists[0], i = 0; (i < BOMB_FIELD_COMMANDS) && ((command[0] >> 24) != 0xDF); command += 2, i++) {
+        if ((command[0] == BOMB_GROUND_TILE_W0) && ((command[1] & ~BOMB_TILE_S_MODE) == BOMB_GROUND_TILE_W1) &&
+            (((command[1] & BOMB_TILE_S_MODE) == BOMB_TILE_S_CLAMP) ||
+             ((command[1] & BOMB_TILE_S_MODE) == BOMB_TILE_S_MIRROR))) {
+            command[1] = BOMB_GROUND_TILE_W1 | ((side == BOMB_FIELD_WIDE) ? BOMB_TILE_S_MIRROR : BOMB_TILE_S_CLAMP);
+        }
     }
 }
 
