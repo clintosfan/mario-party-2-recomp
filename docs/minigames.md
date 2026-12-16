@@ -46,7 +46,7 @@ issues.
 | Crane Game (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
 | Move to the Music (0x11) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Move+to+the+Music%22) |
 | Bob-omb Barrage (0x12) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
-| Look Away (0x13) | fills to 3.15: the sky under the rainbow's ends | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Look+Away%22) |
+| Look Away (0x13) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Look+Away%22) |
 | Shock, Drop or Roll (0x14) | narrower: 2.35 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shock%2C+Drop+or+Roll%22) |
 | Lights Out (0x15) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lights+Out%22) |
 | Filet Relay (0x16) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Filet+Relay%22) |
@@ -80,9 +80,9 @@ issues.
 | Sneak 'n' Snore (0x32) | narrower: 1.45 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sneak+%27n%27+Snore%22) |
 | Driver's Ed (0x33) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Driver%27s+Ed%22) |
 | Looney Lumberjacks (0x35) | zoomed to 2.0: sky, the water at the foot | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Looney+Lumberjacks%22) |
-| Dizzy Dancing (0x36) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dizzy+Dancing%22) |
+| Dizzy Dancing (0x36) | zoomed to 1.8: the box's lid, its front | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dizzy+Dancing%22) |
 | Tile Driver (0x37) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Tile+Driver%22) |
-| Quicksand Cache (0x38) | zoomed to 1.6: the rocks above and below the sand | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Quicksand+Cache%22) |
+| Quicksand Cache (0x38) | zoomed to 1.6: the rocks above and below the sand; past it the cave's rock wall goes on up to the window's sides | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Quicksand+Cache%22) |
 | Bowser's Big Blast (0x39) | zoomed to 1.55: the room's top, the floor's front | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bowser%27s+Big+Blast%22) |
 | Torpedo Targets (0x3A) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Torpedo+Targets%22) |
 | Destruction Duet (0x3B) | narrower: 1.5 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Destruction+Duet%22) |
