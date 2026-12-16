@@ -177,6 +177,18 @@ func = "func_8010D6DC_2435BC_SlotCarDerby"
 before_vram = 0x8010DA7C
 text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)MEM_H(((int32_t)ctx->r22) * 2, (gpr)(int32_t)0x801109C0); mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r21); }"
 
+# Torpedo Targets' targets-hit counters at the window's left side (lib/mario-party-engine/src/hud.cpp,
+# mp_hud_side_sprites and mp_hud_side_group): func_80107580_289790_TorpedoTargets(team, x, y) makes a team's counter,
+# called with x 0x24 and y 0x1C for the top view's team and 0x8A for the bottom's. The target is a basic sprite at x, its
+# index an s16 at 0x80109438 + team * 2; the "x" one at x + 14, at 0x80109440 + team * 2; the digits a sprite group of
+# two at x + 24 (s2, shifted up 16), its index in s0 and at 0x8010944A + team * 2. By the hook, after the last call,
+# s1 is team * 2 + 0x8010944E, so the two basic sprites' indexes are 0x16 and 0xE below it. They sat at their 4:3
+# places in a wide window (n64hub/mario-party-2-recomp#321); the timer in the top's middle stays where it is.
+[[patches.hook]]
+func = "func_80107580_289790_TorpedoTargets"
+before_vram = 0x80107744
+text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC); mp_hud_side_sprites(rdram, (gpr)(int32_t)((int32_t)ctx->r17 - 0x16), 1, basic, (gpr)(int32_t)0x800FA1B0, 0xC); mp_hud_side_sprites(rdram, (gpr)(int32_t)((int32_t)ctx->r17 - 0xE), 1, basic, (gpr)(int32_t)0x800FA1B0, 0xC); mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(((int16_t)ctx->r16) * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)(((int32_t)ctx->r18) >> 16)); }"
+
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
 # each covering the screen's whole width, through the display list's pointer at 0x800FDBCC, and returns at 0x8007AFD4.
