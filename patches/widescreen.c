@@ -2081,8 +2081,9 @@ void widescreen_board_shown(f32* screen) {
 
 // A Bowser Space's (0x53) text box. The game opens Bowser's first line at y 45 of 240, above his eyes, and each of his
 // later lines at y 80 (the overlay's other 15 callers of func_8005AAC0_5B6C0), across his eyes; zoomed whole with his
-// room (zoomed_scenes), those later lines covered his face. They open at his first line's y. func_8005AAC0_5B6C0 as the
-// game has it, the y moved.
+// room (zoomed_scenes) in a wide window, those later lines covered his face; there they open at his first line's y.
+// Not zoomed (4:3, or 2D Backgrounds at Original), they stay at the game's y. func_8005AAC0_5B6C0 as the game has it,
+// the y moved.
 s16 func_800888A8_894A8(s16 x, s16 y, s16 w, s16 h, s32 a4, s32 a5);
 void func_80089B2C_8A72C(s16 window, s32 value);
 void func_8008D88C_8E48C(s16 window);
@@ -2095,7 +2096,7 @@ void func_80089A48_8A648(s16 window, s32 value);
 RECOMP_PATCH s16 func_8005AAC0_5B6C0(s16 x, s16 y, s16 w, s16 h) {
     s16 window;
 
-    if ((current_overlay == 0x53) && (y == BOWSER_LINE_Y)) {
+    if ((current_overlay == 0x53) && (y == BOWSER_LINE_Y) && (scene_zoom() > 1.0f)) {
         y = BOWSER_FIRST_LINE_Y;
     }
     window = func_800888A8_894A8(x, y, w, h, 0, 0);
