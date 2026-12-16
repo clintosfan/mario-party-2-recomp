@@ -16,7 +16,8 @@ issues.
   - *zoomed to N: what is cut*: a 2D picture the size of the screen, which the 3D stands on, is zoomed with the 3D
     about the screen's middle until both reach the window's sides, the top and bottom cut, up to an aspect of N:1 with
     black past it, a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
-    on still show. At 2D Backgrounds' Original it is drawn at 4:3.
+    on still show. Where the picture's sides are a pattern (a brick wall), the pattern goes on past N to the window's
+    sides instead of black, and the cell says so. At 2D Backgrounds' Original it is drawn at 4:3.
   - *4:3: why*: drawn at 4:3 with black at the sides, for the reason given, mostly a 2D picture the size of the screen,
     which a stretch would distort and the 3D stands on.
   - *not seen: why*: nobody has looked at it in a wide window.
@@ -44,7 +45,7 @@ issues.
 | Rainbow Run (0x0F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Rainbow+Run%22) |
 | Crane Game (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
 | Move to the Music (0x11) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Move+to+the+Music%22) |
-| Bob-omb Barrage (0x12) | fills | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
+| Bob-omb Barrage (0x12) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bob-omb+Barrage%22) |
 | Look Away (0x13) | fills to 3.15: the sky under the rainbow's ends | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Look+Away%22) |
 | Shock, Drop or Roll (0x14) | narrower: 2.35 | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Shock%2C+Drop+or+Roll%22) |
 | Lights Out (0x15) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Lights+Out%22) |
@@ -55,7 +56,7 @@ issues.
 | Handcar Havoc (0x1A) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |
 | Balloon Burst (0x1B) | zoomed to 1.78: sky above, the gauges' foot | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
 | Sky Pilots (0x1C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sky+Pilots%22) |
-| Speed Hockey (0x1D) | zoomed to 1.55: the walls above the lights and below the rink | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Speed+Hockey%22) |
+| Speed Hockey (0x1D) | zoomed to 1.55: the walls above the lights and below the rink; past it the brick walls go on to the window's sides | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Speed+Hockey%22) |
 | Cake Factory (0x1E) | narrower: 1.95 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Cake+Factory%22) |
 | Dungeon Dash (0x1F) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Dungeon+Dash%22) |
 | Magnet Carta (0x20) | zoomed to 1.7: the room's arch, the coins at the foot | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Magnet+Carta%22) |
