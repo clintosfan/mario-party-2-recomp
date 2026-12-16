@@ -125,8 +125,12 @@ static f32 scene_zoom(void) {
     return ((widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f) * scene_closer;
 }
 
-// The most the bank zooms the scene further (scene_closer): the right pair's close-up needs 1.085.
+// The most the bank zooms the scene further (scene_closer): the right pair's close-up needs 1.09.
 #define BANK_CLOSER_MOST 1.2f
+
+// How far past the screen's sides the bank is zoomed to, in the game's pixels: its picture's drawn edge stops about half
+// a pixel short of where its place and size put it, which left a column of the window's black, a few pixels wide.
+#define BANK_PAST_SIDES 1.0f
 
 // The bank, from us.toml's hook in the function that runs its object each frame
 // (func_80104B5C_269B0C_LooneyLumberjacks), just after the game placed and sized it for the frame by its camera
@@ -137,11 +141,13 @@ static f32 scene_zoom(void) {
 // world's middle, x 25 for the pair on the right, so the game's own bank ends at x 307.5, short of the screen's right
 // edge, and its 4:3 picture is black past that (a TV's overscan hid it); zoomed to a 2340x1234 window's sides, that was
 // the window's right 95 pixels. So the scene is zoomed as much further as the bank needs to reach the screen's sides
-// (scene_closer), its 3D with it, about the screen's middle, which cuts the close-up's top and bottom a little more.
+// (scene_closer), and a pixel past them (BANK_PAST_SIDES), its 3D with it, about the screen's middle, which cuts the
+// close-up's top and bottom a little more.
 void widescreen_lumberjacks_bank(s32 index) {
     u8* group = D_800FA1B0_FADB0[index];
     u8* sprite;
     f32 middle = SCREEN_WIDTH / 2.0f;
+    f32 reach = middle + BANK_PAST_SIDES;
     f32 at, half, left, right;
 
     if ((scene_zoomed <= 0.0f) || (group == NULL)) {
@@ -155,11 +161,11 @@ void widescreen_lumberjacks_bank(s32 index) {
     right = at + half - middle;
     scene_closer = 1.0f;
     if ((left > 0.0f) && (right > 0.0f)) {
-        if (middle > left * scene_closer) {
-            scene_closer = middle / left;
+        if (reach > left * scene_closer) {
+            scene_closer = reach / left;
         }
-        if (middle > right * scene_closer) {
-            scene_closer = middle / right;
+        if (reach > right * scene_closer) {
+            scene_closer = reach / right;
         }
         if (scene_closer > BANK_CLOSER_MOST) {
             scene_closer = BANK_CLOSER_MOST;
