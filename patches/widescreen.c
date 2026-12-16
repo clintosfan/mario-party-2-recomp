@@ -99,6 +99,7 @@ static f32 scene_zoomed = 0.0f;
 f32 mp_aspect_ratio(void);
 void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
 void recomp_hud_scene_zoom(f32 widest);
+void recomp_hud_scene_pattern(s32 width);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
@@ -654,7 +655,9 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
 //   picture (file 0x2D0003) drawn as Balloon Burst's is and zoomed as it is; 1.55, where the lights along the top wall
 //   are still in view. Its walls inside the rink, the strip along its bottom and the lit lights, sprites drawn over
-//   the 3D, are zoomed with it (widescreen_scene_piece).
+//   the 3D, are zoomed with it (widescreen_scene_piece). Past 1.55 the window isn't black: the stadium's brick walls at
+//   the picture's sides, columns of slanted bricks 7 pixels wide from its top to its bottom, go on to the window's
+//   sides (scene_patterns, below).
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
 //   at the floor's near edge is still in view.
 // - 0x24, Toad in the Box: the stage, its curtains and its floor, with the boxes and the players in front of it and
@@ -671,6 +674,18 @@ typedef struct {
     u8 overlay;
     f32 widest;
 } ZoomedScene;
+
+// The zoomed scenes whose picture has a pattern at its sides that goes on past the scene's widest to the window's
+// sides, black no longer drawn there, and how wide it repeats in the screen's pixels: lib/mario-party-engine's
+// recomp_hud_scene_pattern draws that much of each side of the picture, and of its pieces zoomed with it, again beside
+// it as many times as reach the window's side. Speed Hockey's bricks, two of their columns (14), which its walls inside
+// the rink, drawn over the picture's, line up with.
+typedef struct {
+    u8 overlay;
+    s32 width;
+} ScenePattern;
+
+static const ScenePattern scene_patterns[] = { { 0x1D, 14 } };
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
@@ -774,6 +789,7 @@ void widescreen_honeycomb_line(void);
 
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
+    s32 pattern;
     u32 i;
 
     current_overlay = overlay;
@@ -799,8 +815,16 @@ void widescreen_overlay(s32 overlay) {
             widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
         }
     }
+    pattern = 0;
+    for (i = 0; i < sizeof(scene_patterns) / sizeof(scene_patterns[0]); i++) {
+        if ((scene_patterns[i].overlay == overlay) && (scene_zoomed > 0.0f)) {
+            pattern = scene_patterns[i].width;
+            widest = 0.0f;
+        }
+    }
     recomp_hud_sprite_zoom(NULL, 0.0f);
     recomp_hud_scene_zoom(scene_zoomed);
+    recomp_hud_scene_pattern(pattern);
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;
