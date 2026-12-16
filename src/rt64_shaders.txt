@@ -108,6 +108,8 @@ c8104a51 00980cbf fcff97ff fffdfe38 0ccb540e
 00504a51 00888cbf fc121624 ff2fffff 0ccb540e
 00504a51 00880c3f fc119623 ff2fffff 0ccb540a
 00504a51 00880cbf fc121624 ff2fffff 0ccb540c
+# Missed by plays of firefox main 24c7cc7.
+c81049d9 00988cbf fc1217ff fffffe38 0803540e
 section RulesBoard
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
@@ -1345,6 +1347,8 @@ c8104dd9 00980c3f fcff97ff fffdfe38 0ccb540e
 00552230 00880c3f fc327e64 fffffdfe 08000008
 0f5a4271 00880c3f fcff97ff ff2dfeff 0ccb540c
 00504e51 00880c3f fcff97ff ff2dfeff 0ccb540c
+# Missed by plays of firefox main 24c7cc7.
+c81049d9 00980c3f fcff97ff fffdfe38 0ccb540a
 section Minigames1F
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b

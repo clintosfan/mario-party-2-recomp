@@ -41,6 +41,10 @@
 // sides is drawn only where the window is wider than 4:3. A board's
 // ground is no sprite but its background's tiles (background.c). Crazy Cutters' paper and wire are sprites, laid out
 // to the window past 4:3's sides (crazy_cutters.c).
+//
+// A picture the game draws as rectangles across the screen RT64 stretches over the window by itself. Where its art
+// stops short of the screen's sides, hidden at 4:3 by what the game draws over its ends, it is drawn from its art's
+// ends instead: Look Away's rainbow (widescreen_look_away_rainbow).
 
 #include "patches.h"
 
@@ -99,6 +103,7 @@ static f32 scene_zoomed = 0.0f;
 f32 mp_aspect_ratio(void);
 void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
 void recomp_hud_scene_zoom(f32 widest);
+void recomp_hud_scene_pattern(s32 width);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
@@ -486,6 +491,57 @@ void widescreen_rainbow_sky(void) {
     picture_mirrored(SCREEN_WIDTH);
 }
 
+// Look Away's rainbow (overlay 0x13, file 0x230001, a CI8 picture 320 by 48), drawn by its model's callback
+// func_80102FD8_167D78_LookAway as twelve rectangles of 4 rows each from x 0 to 320, at y 96 to 144: RT64 stretches
+// them over the window, as a rectangle reaching the scissor's right edge. The arch's art spans columns 14 to 305 only,
+// its ends slanting in to columns 22 and 297 at its bottom row; at 4:3 the clouds the game draws over them hide them
+// (and a TV's overscan the columns beside them), but those clouds stay in 4:3's middle, and a wide window showed the
+// arch end short of its sides, about 14 of every 320 pixels in, where the curved horizon behind it went on to the edges.
+// In a window wider than 4:3 its rectangles draw columns 22 to 298 over the 320 instead, so every band of the arch
+// reaches the window's sides, 1.16 times as wide; at 4:3, or in a scene drawn at 4:3, they draw the game's. The
+// picture's last row is empty, and the last rectangle's samples below it read past the picture (into its palette), a
+// line of coloured specks the clouds hid at 4:3, so that rectangle then stops a row short, above it.
+#define LOOK_AWAY_RAINBOW_LEFT 22
+#define LOOK_AWAY_RAINBOW_COLUMNS (SCREEN_WIDTH - 2 * LOOK_AWAY_RAINBOW_LEFT)
+static Gfx* look_away_rainbow_start;
+
+// From us.toml's hook as the callback starts, with where it writes its display list's pointer.
+void widescreen_look_away_start(Gfx** gfx) {
+    look_away_rainbow_start = *gfx;
+}
+
+// From us.toml's hook after the callback has written its last rectangle and its display list's pointer.
+void widescreen_look_away_rainbow(Gfx** gfx) {
+    Gfx* start = look_away_rainbow_start;
+    s32 count = *gfx - start;
+    s32 last = -1;
+    s32 i;
+
+    look_away_rainbow_start = NULL;
+    if ((start == NULL) || (count <= 0) || (count > PICTURE_COMMANDS) || board_back_4x3() ||
+        (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+        return;
+    }
+    for (i = 0; i + 2 < count; i++) {
+        if (((start[i].words.w0 >> 24) != GFX_TEXRECT) || ((start[i + 1].words.w0 >> 24) != GFX_RDPHALF_1) ||
+            ((start[i + 2].words.w0 >> 24) != GFX_RDPHALF_2)) {
+            continue;
+        }
+        // s in 10.5 fixed point, its step in 5.10.
+        start[i + 1].words.w1 = ((u32)(LOOK_AWAY_RAINBOW_LEFT << 5) << 16) | (start[i + 1].words.w1 & 0xFFFF);
+        start[i + 2].words.w1 = ((u32)((LOOK_AWAY_RAINBOW_COLUMNS << 10) / SCREEN_WIDTH) << 16) |
+                                (start[i + 2].words.w1 & 0xFFFF);
+        // Its bottom edge (10.2, exclusive) in w0's low 12 bits, its top in w1's.
+        if ((last < 0) || ((start[i].words.w0 & 0xFFF) > (start[last].words.w0 & 0xFFF))) {
+            last = i;
+        }
+        i += 2;
+    }
+    if ((last >= 0) && ((start[last].words.w0 & 0xFFF) - (start[last].words.w1 & 0xFFF) > 4)) {
+        start[last].words.w0 -= 4;
+    }
+}
+
 RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     Camera* camera = &D_800C9B80_CA780[index];
     CameraMatrices* matrices = &camera->matrices[D_800FFFD6_100BD6];
@@ -654,7 +710,9 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
 //   picture (file 0x2D0003) drawn as Balloon Burst's is and zoomed as it is; 1.55, where the lights along the top wall
 //   are still in view. Its walls inside the rink, the strip along its bottom and the lit lights, sprites drawn over
-//   the 3D, are zoomed with it (widescreen_scene_piece).
+//   the 3D, are zoomed with it (widescreen_scene_piece). Past 1.55 the window isn't black: the stadium's brick walls at
+//   the picture's sides, columns of slanted bricks 7 pixels wide from its top to its bottom, go on to the window's
+//   sides (scene_patterns, below).
 // - 0x20, Magnet Carta: the coin room, the star floor the carts drive on and each team's scoreboard; 1.7, where a cart
 //   at the floor's near edge is still in view.
 // - 0x24, Toad in the Box: the stage, its curtains and its floor, with the boxes and the players in front of it and
@@ -675,6 +733,18 @@ typedef struct {
     u8 overlay;
     f32 widest;
 } ZoomedScene;
+
+// The zoomed scenes whose picture has a pattern at its sides that goes on past the scene's widest to the window's
+// sides, black no longer drawn there, and how wide it repeats in the screen's pixels: lib/mario-party-engine's
+// recomp_hud_scene_pattern draws that much of each side of the picture, and of its pieces zoomed with it, again beside
+// it as many times as reach the window's side. Speed Hockey's bricks, two of their columns (14), which its walls inside
+// the rink, drawn over the picture's, line up with.
+typedef struct {
+    u8 overlay;
+    s32 width;
+} ScenePattern;
+
+static const ScenePattern scene_patterns[] = { { 0x1D, 14 } };
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
@@ -778,6 +848,7 @@ void widescreen_honeycomb_line(void);
 
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
+    s32 pattern;
     u32 i;
 
     current_overlay = overlay;
@@ -803,8 +874,16 @@ void widescreen_overlay(s32 overlay) {
             widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
         }
     }
+    pattern = 0;
+    for (i = 0; i < sizeof(scene_patterns) / sizeof(scene_patterns[0]); i++) {
+        if ((scene_patterns[i].overlay == overlay) && (scene_zoomed > 0.0f)) {
+            pattern = scene_patterns[i].width;
+            widest = 0.0f;
+        }
+    }
     recomp_hud_sprite_zoom(NULL, 0.0f);
     recomp_hud_scene_zoom(scene_zoomed);
+    recomp_hud_scene_pattern(pattern);
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;
@@ -878,18 +957,6 @@ void widescreen_lava_tile_lava(omObjData* stage) {
 // nothing writes the stage's scale. As Lava Tile Isle's, it takes the object's scale.
 void widescreen_hexagon_lava(omObjData* stage) {
     stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.35f);
-}
-
-// Bob-omb Barrage's field (overlay 0x12, file 0x220000), the first of the stage's 32 models
-// (func_801036F0_161A10_BobOmbBarrage makes them; the pond is the third, its texture scrolled by the stage's frame
-// function): seen from above at a slant, its sides run from its far edge, 1.53 wide at the screen's top, out to the
-// screen's sides lower down, and a wider window showed black in the top corners past them. Its ground is a mottled
-// pixel texture that reads the same wider, and the pond, the rocks, the grass and the players are models and objects of
-// their own that keep their size and places. As Lava Tile Isle's lava, it takes the object's scale, so the object's is
-// widened, in a window wider than 4:3 only. us.toml's hook calls this each frame as the stage's frame function starts
-// (func_80103D58_162078_BobOmbBarrage), with the stage's object in a0; nothing writes the stage's scale.
-void widescreen_bomb_field(omObjData* stage) {
-    stage->scale.x = (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f) ? 1.0f : board_back_stage_widened(1.53f);
 }
 
 // Bombs Away's sea (overlay 0x2B, file 0x3B0005), a model of no object's (func_80102800_218BF0_BombsAway makes it and
@@ -1020,6 +1087,99 @@ void widescreen_races_lawn(void) {
         v->ob[2] = to[1];
         v->tc[0] = to[2];
         v->tc[1] = to[3];
+    }
+}
+
+// Bob-omb Barrage's field (overlay 0x12, file 0x220000), the first of the stage's 32 models
+// (func_801036F0_161A10_BobOmbBarrage makes them): the ground, the pond's bank and its basin in one, 3992 wide (x -1996
+// to 1996) and 3297 deep, its texture laid flat across it from side to side (s 0 to 2048). The pond's water is the
+// third model, 1862 wide, and fills the basin to the bank. Seen from above at a slant, the field's sides run from its
+// far corners, 1.28 wide at the screen's top, out to the screen's sides lower down, and a wide window showed black in
+// the top corners past them. Its scale can't widen it: the bank went out with it and the water didn't, which left dry
+// dirt at the pond's two sides. So its four corners, its only vertices at its sides, are moved out to three times as
+// far (5988), their texture coordinates on at the same rate: the bank, the basin and the ground inside keep their
+// places, and the sides are past a window as wide as 32:9 (3.8 wide at the top). The ground's texture (64 by 64, s 0
+// to 2048 from side to side) is clamped, which drew its edge's texels out in streaks across what the ground gains, so
+// it is mirrored in s instead, its seven tiles in the field's first display list (the first of the list at 0x2C of the
+// model's data), the ground going on past each side as it looks beside it. The corners are 18 of the model's
+// vertices, found as Day at the Races' lawn's are and moved only where they are as the game loads them or as this
+// leaves them; the tiles are changed only where they are the game's or this's. Both are back in a window no wider
+// than 4:3, which shows the field as the game draws it (its texture coordinates there stay within the texture, where
+// mirrored and clamped are the same). us.toml's hook calls this each frame as the stage's frame function starts
+// (func_80103D58_162078_BobOmbBarrage), with the stage's object in a0.
+#define BOMB_FIELD_VERTICES 279
+#define BOMB_FIELD_SIDE 1996
+#define BOMB_FIELD_WIDE (3 * BOMB_FIELD_SIDE)
+#define BOMB_FIELD_FAR -1799
+#define BOMB_FIELD_NEAR 1498
+
+static const u8 bomb_field_corners[] = { 5, 6, 16, 17, 19, 24, 31, 32, 41, 44, 56, 57, 64, 67, 72, 76, 85, 86 };
+
+#define BOMB_FIELD_CORNERS (sizeof(bomb_field_corners) / sizeof(bomb_field_corners[0]))
+
+// The ground's tile: G_SETTILE of tile 0, CI 4-bit, 8 words a line, t clamped with a mask of 6, s's mode (bits 8 and
+// 9) clamped (2) as the game has it or mirrored (1), with a mask of 6.
+#define BOMB_GROUND_TILE_W0 0xF5400800u
+#define BOMB_GROUND_TILE_W1 0x00098060u
+#define BOMB_TILE_S_MODE 0x300u
+#define BOMB_TILE_S_CLAMP 0x200u
+#define BOMB_TILE_S_MIRROR 0x100u
+// The field's first display list is 0x100 commands, to its G_ENDDL; a walk stops past this many.
+#define BOMB_FIELD_COMMANDS 0x200
+
+// The texture's s at x across the field, 0 at its left side and 2048 at its right.
+static s16 bomb_field_s(s32 x) {
+    return (s16)(1024 + x * 1024 / BOMB_FIELD_SIDE);
+}
+
+// Whether v is one of the field's corners, at the game's place (side BOMB_FIELD_SIDE) or moved out (BOMB_FIELD_WIDE).
+static s32 bomb_field_corner_at(ModelVtx* v, s32 side) {
+    s32 x = (v->ob[0] < 0) ? -side : side;
+
+    return ((v->ob[0] == x) && ((v->ob[2] == BOMB_FIELD_FAR) || (v->ob[2] == BOMB_FIELD_NEAR)) &&
+            (v->tc[0] == bomb_field_s(x)));
+}
+
+void widescreen_bomb_field(omObjData* stage) {
+    u8* data;
+    ModelVtx* vertices;
+    u32** lists;
+    u32* command;
+    s32 side = (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f) ? BOMB_FIELD_WIDE : BOMB_FIELD_SIDE;
+    u32 i;
+
+    if ((stage == NULL) || (stage->model == NULL)) {
+        return;
+    }
+    data = D_800FC834_FD434[stage->model[0]].data;
+    if ((data == NULL) || (*(u16*)(data + 0x14) != BOMB_FIELD_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < BOMB_FIELD_CORNERS; i++) {
+        ModelVtx* v = &vertices[bomb_field_corners[i]];
+
+        if (!bomb_field_corner_at(v, BOMB_FIELD_SIDE) && !bomb_field_corner_at(v, BOMB_FIELD_WIDE)) {
+            return;
+        }
+    }
+    for (i = 0; i < BOMB_FIELD_CORNERS; i++) {
+        ModelVtx* v = &vertices[bomb_field_corners[i]];
+        s32 x = (v->ob[0] < 0) ? -side : side;
+
+        v->ob[0] = (s16)x;
+        v->tc[0] = bomb_field_s(x);
+    }
+    lists = *(u32***)(data + 0x2C);
+    if ((lists == NULL) || (lists[0] == NULL)) {
+        return;
+    }
+    for (command = lists[0], i = 0; (i < BOMB_FIELD_COMMANDS) && ((command[0] >> 24) != 0xDF); command += 2, i++) {
+        if ((command[0] == BOMB_GROUND_TILE_W0) && ((command[1] & ~BOMB_TILE_S_MODE) == BOMB_GROUND_TILE_W1) &&
+            (((command[1] & BOMB_TILE_S_MODE) == BOMB_TILE_S_CLAMP) ||
+             ((command[1] & BOMB_TILE_S_MODE) == BOMB_TILE_S_MIRROR))) {
+            command[1] = BOMB_GROUND_TILE_W1 | ((side == BOMB_FIELD_WIDE) ? BOMB_TILE_S_MIRROR : BOMB_TILE_S_CLAMP);
+        }
     }
 }
 
