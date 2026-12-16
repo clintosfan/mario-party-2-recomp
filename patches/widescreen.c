@@ -665,7 +665,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides unzoomed.
 // - 0x36, Dizzy Dancing: the music box, its lid, candles and tempo slider and the clouds the record spins over, one
 //   picture with a dark disc painted under the 3D record, which a stretch widened to an oval around the record;
-//   1.8, where the players at the clouds' near edge are still in view.
+//   1.8, where the players at the clouds' near edge are still in view. The box's front, the picture's bottom third
+//   drawn again over the 3D by func_8010311C_2707FC_DizzyDancing, is zoomed by its hooks in us.toml.
 // - 0x38, Quicksand Cache: the rock ring around the sand; 1.6, where a player at the pit's near edge is still in view.
 // - 0x39, Bowser's Big Blast: the room around the detonators; 1.55, where the players at its front are still in view.
 // - 0x3C, Deep Sea Salvage: the sky, the sea and the reef far off; 1.6, where a submarine on the sea floor is still in
