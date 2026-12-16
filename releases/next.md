@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **No more lines across Archer-ival's brick wall and bushes**: with Texture Filtering at Original, a thin line ran across the wall and the bushes in front of it every few rows, dark or in the colours of the targets, changing as each target was hit. The game draws that picture in strips, and each strip's last row was blended with a row the game never filled, which still held part of the targets. Each strip is now drawn from its own rows only and blended into the next, so the wall and the bushes are one smooth picture again ([#318](https://github.com/n64hub/mario-party-2-recomp/issues/318)).
