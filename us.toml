@@ -166,6 +166,17 @@ func = "func_80104084_192C24_BobsledRun"
 before_vram = 0x80104478
 text = "{ void mp_hud_bar_floats(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar_floats(rdram, (gpr)(int32_t)0x8010C9F0, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC), (gpr)(int32_t)0x800FA1B0, 0xC, 0x60, 0x80); }"
 
+# Slot Car Derby's corner HUD at the window's sides (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group): each
+# player's name, speed and mph (or MAX) is one sprite group of six that func_8010D6DC_2435BC_SlotCarDerby(?, slot) makes
+# for the corner slot in a1 (s6; an odd slot is a right corner), its index an s16 at 0x801109C0 + slot * 2, each sprite
+# put by SprPosSet out from the corner's x (s5, an s16 of the table at 0x8010FC30), the speed left of it in a right
+# corner. The hook is after the loop that places them. They sat at their 4:3 places, over the track and its turn signs
+# in a wide window (n64hub/mario-party-2-recomp#310); the timer in the top's middle stays where it is.
+[[patches.hook]]
+func = "func_8010D6DC_2435BC_SlotCarDerby"
+before_vram = 0x8010DA7C
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)MEM_H(((int32_t)ctx->r22) * 2, (gpr)(int32_t)0x801109C0); mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r21); }"
+
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
 # each covering the screen's whole width, through the display list's pointer at 0x800FDBCC, and returns at 0x8007AFD4.
