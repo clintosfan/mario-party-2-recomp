@@ -115,6 +115,10 @@ c81049d9 00980cbf fc327e64 fffff7fb 0800000e
 c8104a51 00980c3f fc1197ff fffffe38 0ccb540e
 00504a51 00880cbf fc327e64 fffff7fb 0800000e
 00504a51 00888cbf fc327e64 fffff7fb 0800000e
+# Missed by plays of firefox main 4050acd, firefox Pages main 4050acd.
+00504a51 00880cbf fc121624 ff2fffff 0ccb540e
+005049d9 00880cbf fc121624 ff2fffff 0ccb540c
+c81049d9 00980c3f fc1197ff fffffe38 0ccb540e
 section RulesBoard
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00000cff fcff97ff ff2dfeff 0ccb540b
