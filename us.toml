@@ -725,6 +725,15 @@ func = "func_801097C4_1EF974_ToadInTheBox"
 before_vram = 0x8010A750
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
+# The dim over the whole screen, the G_FILLRECT that function fills from (0, 0) to (320, 240), drawn to the window's
+# sides (patches/widescreen.c, widescreen_toad_box_dim): before the game writes it at v0, its place in the display
+# list, which gets a call of the patch's list, v0 moved to where in that list the game writes it. Nothing after reads
+# v0 before setting it.
+[[patches.hook]]
+func = "func_801097C4_1EF974_ToadInTheBox"
+before_vram = 0x8010A8DC
+text = "{ void widescreen_toad_box_dim(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r2; widescreen_toad_box_dim(rdram, ctx); gpr fill = ctx->r2; *ctx = saved; ctx->r2 = fill; }"
+
 # The light over a player's column, the G_FILLRECT that function ends with, zoomed with the scene about the screen's
 # centre (patches/widescreen.c, widescreen_toad_box_column): before its second word (v0) is written, the first already
 # at a1. The game's registers are kept around the call, but for the second word it returns.

@@ -763,7 +763,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   drawn in rectangles of its own by func_801097C4_1EF974_ToadInTheBox (the whole stage, then its top again as its
 //   lights blink) and zoomed by its hooks in us.toml; unzoomed, it stayed 4:3 while the 3D grew past it to the sky.
 //   The light that function lays over a player's column, a rectangle the game fills, is zoomed with them about the
-//   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides unzoomed.
+//   screen's centre (widescreen_toad_box_column); the dim over the whole screen, as it opens and behind the winner's
+//   light, is drawn to the window's sides (widescreen_toad_box_dim).
 // - 0x36, Dizzy Dancing: the music box, its lid, candles and tempo slider and the clouds the record spins over, one
 //   picture with a dark disc painted under the 3D record, which a stretch widened to an oval around the record;
 //   1.8, where the players at the clouds' near edge are still in view. The box's front, the picture's bottom third
@@ -888,6 +889,41 @@ u32 widescreen_toad_box_column(u32* cmd, u32 w1) {
     }
     cmd[0] = toad_box_edge(cmd[0], zoom);
     return toad_box_edge(w1, zoom);
+}
+
+// Commands in a list of Toad in the Box's dim (widescreen_toad_box_dim): gEXEnable, gEXPushScissor, gEXSetScissor (2),
+// gEXSetRectAlign (2), the game's G_FILLRECT, gEXSetRectAlign (2), gEXPopScissor and gSPEndDisplayList.
+#define TOAD_BOX_DIM_COMMANDS 11
+static Gfx toad_box_dim_lists[FRAMES][TOAD_BOX_DIM_COMMANDS];
+
+// Toad in the Box's dim over the whole screen (func_801097C4_1EF974_ToadInTheBox), a G_FILLRECT from (0, 0) to
+// (320, 240) the game fills see-through black over the stage and the players as the minigame opens and behind the
+// winner's light at its end: drawn to the window's sides where the scene is zoomed (scene_zoom), under a scissor of
+// them. us.toml's hook, before the game writes the rectangle at cmd, its place in the frame's display list: a call of a
+// list of this frame's goes there instead, and this returns where in that list the game is to write its rectangle, its
+// left edge aligned to the window's left side and its right edge, 320 pixels in from the right side, to it. At its 4:3
+// places it stopped at 4:3's edges, the stage zoomed past them as bright as it was on each side, a hard line down the
+// window between them (#354). In a window no wider than 4:3, or at 2D Backgrounds' Original, it is the game's.
+u32 widescreen_toad_box_dim(Gfx* cmd) {
+    Gfx* list;
+    Gfx* gfx;
+    Gfx* fill;
+
+    if (scene_zoom() <= 1.0f) {
+        return (u32)cmd;
+    }
+    list = toad_box_dim_lists[D_800FFFD6_100BD6 & (FRAMES - 1)];
+    gfx = list;
+    gEXEnable(gfx++);
+    gEXPushScissor(gfx++);
+    gEXSetScissor(gfx++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, 0, 0, SCREEN_HEIGHT);
+    gEXSetRectAlign(gfx++, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, 0, -SCREEN_WIDTH * 4, 0);
+    fill = gfx++;
+    gEXSetRectAlign(gfx++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+    gEXPopScissor(gfx++);
+    gSPEndDisplayList(gfx++);
+    gSPDisplayList(cmd, list);
+    return (u32)fill;
 }
 
 static void tipsy_line_reset(void);
