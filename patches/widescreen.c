@@ -984,8 +984,12 @@ void widescreen_bumper_lava(omObjData* stage) {
 // at its sides (func_80105558_20F4A8_TotemPolePound makes it, after the sky's picture, file 0x390000): the walls end at
 // 1.8, the right one's top and the left one's foot, and a window wider than that showed the sky's picture past them.
 // The poles and the players are objects of their own and keep their size and places; the walls move out with the
-// canyon, a little wider. us.toml's hook calls this each frame as the stage's frame function starts
-// (func_80105368_20F2B8_TotemPolePound), which never writes its scale.
+// canyon, a little wider. us.toml's hooks call this as the stage's first run makes the canyon
+// (func_80105558_20F4A8_TotemPolePound, where it returns) and then each frame as the stage's frame function starts
+// (func_80105368_20F2B8_TotemPolePound), which never writes its scale. From the frame function alone the canyon's first
+// frame was drawn at the game's width under the scene's widest of 1.8 (short_scenes), black past it at a wider window's
+// sides as the minigame faded in, and the next one widened but still black there, until lib/mario-party-engine told its
+// HUD of the new widest as it is set.
 void widescreen_totem_canyon(omObjData* stage) {
     D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.8f);
 }
