@@ -460,6 +460,13 @@ func = "func_80105368_20F2B8_TotemPolePound"
 before_vram = 0x80105368
 text = "{ void widescreen_totem_canyon(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_totem_canyon(rdram, ctx); *ctx = saved; }"
 
+# And as the stage's first run makes the canyon, before its frame function first runs (patches/widescreen.c, the same
+# function): where it returns, with the stage's object in s1, so that the canyon's first frame is drawn widened too.
+[[patches.hook]]
+func = "func_80105558_20F4A8_TotemPolePound"
+before_vram = 0x80105780
+text = "{ void widescreen_totem_canyon(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r17; widescreen_totem_canyon(rdram, ctx); *ctx = saved; }"
+
 # Lava Tile Isle's lava widened to a wide window's edges (patches/widescreen.c, widescreen_lava_tile_lava): the stage's
 # frame function, with the stage's object in a0, each frame. The game's registers are kept around the call.
 [[patches.hook]]
