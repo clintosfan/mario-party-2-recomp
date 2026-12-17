@@ -28,8 +28,7 @@
 // map as the window shows past 4:3, and all a 4:3 picture showed there is still on screen. A map narrower than the
 // picture keeps its camera in its middle, with black at both sides. A map no wider than the screen is zoomed to the
 // window's sides at 2D Backgrounds' Zoom to Fill (zoom_to_fill). On a board the map and its 3D are one picture, so
-// the 3D cuts where the map does and moves partway in a frame between where the map does (map_cut_to_3d). The camera
-// goes by the shape the game plays by
+// they cut together (cut_with_3d). The camera goes by the shape the game plays by
 // (frame_facts.c's play_aspect_ratio, the window's for now), which online play makes the match's. Everything else is
 // the game's as it was.
 
@@ -126,8 +125,8 @@ s32 recomp_bg_zoom_2d(void);
 s32 widescreen_current_overlay(void);
 f32 widescreen_scene_zoom(void);
 s32 widescreen_scene_centre(void);
-// lib/mario-party-engine's src/model_ids.cpp: the camera last set up cut where the map did (map_cut_to_3d).
-void mp_model_camera_backdrop(s32 panned);
+// lib/mario-party-engine's src/model_ids.cpp: the map's cut handed to the camera last set up, and whether it cut.
+s32 mp_model_camera_backdrop(s32 panned);
 
 // The slots past the game's 50, and their tiles.
 static BgSlot extra_slots[SLOTS - GAME_SLOTS];
@@ -408,19 +407,19 @@ static void zoom_to_fill(s32 width, f32* left, f32* top, f32* scale) {
     *scale *= times;
 }
 
-// A board's 3D spaces and characters stand on its map, and its camera moves both, so the map and the camera's models
-// must agree on a cut: one drawn partway to the new view in a frame between and the other at it slid them apart. The
-// engine told the camera's cut by its eye's jump and the map's by its own scroll and zoom (board_back.c's pans), and
-// as a player's turn opened the game stepped the board's zoom by 7.6% in one frame, which jumped the eye far enough for
-// a cut but zoomed the map less than one: the frame between drew the spaces at the new view on the map partway to it,
-// the picture moved about 10 px up for a frame. Here the map's verdict is the camera's too. Only on the boards: a
-// scene's map elsewhere may stand still behind a camera that cuts (a pan, to the map), and its camera's own verdict
-// stands.
-static void map_cut_to_3d(void) {
+// A board's 3D spaces and characters stand on its map, and its camera moves both, so the two must cut together: one
+// drawn partway to the new view in a frame between and the other at it slid them apart. The engine tells the camera's
+// cut by its eye's jump and the map's by its own scroll and zoom (board_back.c's pans), and as a player's turn opened
+// after a still frame, the game stepped the board's zoom by 7.6% in one frame, which jumped the eye far enough for a
+// cut but zoomed the map less than one: the frame between drew the spaces at the new view on the map partway to it,
+// the picture moved about 10 px up for a frame. Here either's cut is both's, as the game drew it: one step. Only on
+// the boards: a scene's map elsewhere may stand still behind a camera that cuts, or cut behind one that doesn't.
+static void cut_with_3d(f32 left, f32 top, f32 scale, s32 mirrored) {
     s32 overlay = widescreen_current_overlay();
 
-    if (((overlay >= BOARDS_FIRST) && (overlay <= BOARDS_LAST)) || (overlay == RULES_LAND)) {
-        mp_model_camera_backdrop(board_back_panned());
+    if ((((overlay >= BOARDS_FIRST) && (overlay <= BOARDS_LAST)) || (overlay == RULES_LAND)) &&
+        mp_model_camera_backdrop(board_back_pans(left, top, scale, mirrored))) {
+        board_back_cut();
     }
 }
 
@@ -557,8 +556,8 @@ RECOMP_PATCH void func_80052B4C_5374C(Gfx** game_gfx, s32 arg1, u8 arg2) {
         s32 width = D_800CC208_CCE08->unk8 * TILE_WIDTH;
 
         zoom_to_fill(width, &left, &top, &scale);
+        cut_with_3d(left, top, scale, (D_800DF9C0_E05C0 & 0x10) != 0);
         board_back_view(gfx, left, top, scale, (D_800DF9C0_E05C0 & 0x10) != 0, width);
-        map_cut_to_3d();
     }
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {
