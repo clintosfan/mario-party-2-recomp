@@ -25,3 +25,4 @@ recomp_hud_scene_zoom = 0x8F00004C;
 recomp_hud_scene_pattern = 0x8F000050;
 recomp_hud_scene_centre = 0x8F000054;
 recomp_hud_scene_sides = 0x8F000058;
+mp_model_camera_backdrop = 0x8F00005C;
