@@ -1038,6 +1038,25 @@ func = "func_800322BC_32EBC"
 before_vram = 0x800327BC
 text = "{ int mp2_faded_draw_begin(uint8_t*, gpr, int32_t); void mp2_faded_draw_colour(uint8_t*); void mp2_toad_flower_begin(uint8_t*); mp2_toad_flower_begin(rdram); if (mp2_faded_draw_begin(rdram, ctx->r4, (int16_t)ctx->r5)) { gpr a0 = ctx->r4, a1 = ctx->r5; ctx->r6 = ctx->r17; func_800319EC_325EC(rdram, ctx); mp2_faded_draw_colour(rdram); ctx->r4 = a0; ctx->r5 = a1; } }"
 
+# Hot Rope Jump's smoke puffs, each slot of the minigame's own table paired with its own between the game's frames
+# (lib/mario-party-engine/src/model_ids.cpp, mp_effect_push, says how). A player the rope hits leaves a puff where they
+# are every fourth frame as they fly off, and a puff stays where it was left until its animation ends; the table (48
+# entries of 0x38 bytes) hands the lowest empty slot to the next puff, at a place far along the trail. Untagged, a frame
+# between drew a puff stretched from another's matrix or at another's place, and the clouds flickered (#353).
+# func_80107424_133014_HotRopeJump draws each slot (its index in s3, its entry in s1, its place three floats at 0x20)
+# into the dummy model's list, whose next command is s2: the slot's gSPMatrix at 0x801076CC, after a gSPSegment 6 or
+# not, its display list in by 0x80107708. A puff never moves, so `far` is small: a slot handed on goes from one
+# player's spot to another's.
+[[patches.hook]]
+func = "func_80107424_133014_HotRopeJump"
+before_vram = 0x801076CC
+text = "{ gpr mp_effect_push(uint8_t*, gpr, uint32_t, gpr, float, int32_t); ctx->r18 = mp_effect_push(rdram, ctx->r18, (0x0Cu << 8) | (uint32_t)(uint8_t)ctx->r19, ctx->r17 + 0x20, 1.0f, (int32_t)MEM_W(0, (gpr)(int32_t)0x800FDC98)); }"
+
+[[patches.hook]]
+func = "func_80107424_133014_HotRopeJump"
+before_vram = 0x80107708
+text = "{ gpr mp_effect_pop(uint8_t*, gpr); ctx->r18 = mp_effect_pop(rdram, ctx->r18); }"
+
 # Crane Game's beam lights the pipe with a decal over the pipe's whole model (src/game/crane_game_wash.cpp):
 # func_801082F4_151E14_CraneGame writes the decal's render mode with the command at 0x80108408, then draws each thing the
 # beam lights with func_8010887C in the loop that ends at 0x80108804, all into the list whose next command's place is at
