@@ -725,10 +725,10 @@ func = "func_801097C4_1EF974_ToadInTheBox"
 before_vram = 0x8010A750
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800FDBCC); }"
 
-# The dim over the whole screen, the G_FILLRECT that function fills from (0, 0) to (320, 240), drawn to the window's
-# sides (patches/widescreen.c, widescreen_toad_box_dim): before the game writes it at v0, its place in the display
-# list, which gets a call of the patch's list, v0 moved to where in that list the game writes it. Nothing after reads
-# v0 before setting it.
+# The dim over the whole screen as the minigame opens, the G_FILLRECT that function fills from (0, 0) to (320, 240),
+# drawn to the window's sides (patches/widescreen.c, widescreen_toad_box_dim): before the game writes it at v0, its
+# place in the display list, which gets a call of the patch's list, v0 moved to where in that list the game writes it.
+# Nothing after reads v0 before setting it.
 [[patches.hook]]
 func = "func_801097C4_1EF974_ToadInTheBox"
 before_vram = 0x8010A8DC
@@ -741,6 +741,15 @@ text = "{ void widescreen_toad_box_dim(uint8_t*, recomp_context*); recomp_contex
 func = "func_801097C4_1EF974_ToadInTheBox"
 before_vram = 0x8010AAD8
 text = "{ void widescreen_toad_box_column(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; ctx->r5 = ctx->r2; widescreen_toad_box_column(rdram, ctx); gpr w1 = ctx->r2; *ctx = saved; ctx->r2 = w1; }"
+
+# The dim beside the winner's light, the two G_FILLRECTs func_80109568_1EF718_ToadInTheBox fills from the screen's sides
+# to the light's edges, drawn to the window's sides and to the zoomed light (patches/widescreen.c,
+# widescreen_toad_box_sides): before the second's last word (v1) is written, both at a1. The game's registers are kept
+# around the call, but for that word, which it returns.
+[[patches.hook]]
+func = "func_80109568_1EF718_ToadInTheBox"
+before_vram = 0x80109784
+text = "{ void widescreen_toad_box_sides(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; ctx->r5 = ctx->r3; widescreen_toad_box_sides(rdram, ctx); gpr w1 = ctx->r2; *ctx = saved; ctx->r3 = w1; }"
 
 # Looney Lumberjacks' river bank zoomed with the 3D to a wide window's sides at 2D Backgrounds' Zoom to Fill, and the
 # scene further where the bank ends short of them (patches/widescreen.c, widescreen_lumberjacks_bank): in the function
