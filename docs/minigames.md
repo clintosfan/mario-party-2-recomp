@@ -54,7 +54,7 @@ issues.
 | Toad Bandstand (0x18) | zoomed to 2.0: the flowers' petals, the grass at the foot | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Toad+Bandstand%22) |
 | Bobsled Run (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bobsled+Run%22) |
 | Handcar Havoc (0x1A) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |
-| Balloon Burst (0x1B) | zoomed to 1.78: sky above, the gauges' foot | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
+| Balloon Burst (0x1B) | zoomed to 1.78 about line 180: the sky above; the gauges in view | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
 | Sky Pilots (0x1C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sky+Pilots%22) |
 | Speed Hockey (0x1D) | zoomed to 1.55: the walls above the lights and below the rink; past it the brick walls go on to the window's sides | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Speed+Hockey%22) |
 | Cake Factory (0x1E) | narrower: 1.95 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Cake+Factory%22) |
