@@ -109,6 +109,7 @@ void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_pattern(s32 width);
 void recomp_hud_scene_centre(s32 line);
+void recomp_hud_scene_sides(s32 mirror, s32 floor_top, const s32* floor_rows, Gfx* floor_lists);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
@@ -771,7 +772,11 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   lights blink) and zoomed by its hooks in us.toml; unzoomed, it stayed 4:3 while the 3D grew past it to the sky.
 //   The light that function lays over a player's column, a rectangle the game fills, is zoomed with them about the
 //   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides
-//   unzoomed, and the dim beside the winner's light at its end is drawn to them (widescreen_toad_box_sides).
+//   unzoomed, and the dim beside the winner's light at its end is drawn to them (widescreen_toad_box_sides). Zoomed
+//   further, to a 1.9 window's sides, the players at the floor's front lost their legs. Past 1.5 the window isn't
+//   black: the curtains at the picture's sides, their folds 19 pixels apart, go on to the window's sides
+//   (scene_patterns, below) as in a mirror, as does the drape above them, and the floor's checker below goes on
+//   square by square (toad_box_floor, #354).
 // - 0x36, Dizzy Dancing: the music box, its lid, candles and tempo slider and the clouds the record spins over, one
 //   picture with a dark disc painted under the 3D record, which a stretch widened to an oval around the record;
 //   1.8, where the players at the clouds' near edge are still in view. The box's front, the picture's bottom third
@@ -797,13 +802,80 @@ typedef struct {
 // sides, black no longer drawn there, and how wide it repeats in the screen's pixels: lib/mario-party-engine's
 // recomp_hud_scene_pattern draws that much of each side of the picture, and of its pieces zoomed with it, again beside
 // it as many times as reach the window's side. Speed Hockey's bricks, two of their columns (14), which its walls inside
-// the rink, drawn over the picture's, line up with.
+// the rink, drawn over the picture's, line up with. Toad in the Box's curtains, one fold (19), each copy mirrored from
+// the one before it (recomp_hud_scene_sides): copied as they are, the folds and the drape above them stepped at each
+// copy's join. Its floor isn't copied but goes on as a checker (toad_box_floor).
 typedef struct {
     u8 overlay;
     s32 width;
 } ScenePattern;
 
-static const ScenePattern scene_patterns[] = { { 0x1D, 14 } };
+static const ScenePattern scene_patterns[] = { { 0x1D, 14 }, { 0x24, 19 } };
+
+// Toad in the Box's floor, a checker in perspective, from its row 188 at the picture's sides (above, the curtains' hems)
+// to the screen's bottom: for each row, in sixteenths of a pixel, where the square its first pixel is in ends and how
+// wide the squares are there, and where the one its last pixel is in starts and how wide those are, for the engine to
+// draw the squares on past the picture's sides (recomp_hud_scene_sides). Measured off the picture to row 226, the last
+// in view in a window of 1.9; further down, and the widths, from where its squares' edges lie along those rows (each
+// side's own, x = 159 + w (y - 87) for each whole w). Copied as the curtains are, the squares of a row were as wide as
+// a curtain's fold and stepped as a sawtooth (#354).
+#define TOAD_BOX_FLOOR_TOP 188
+static const s32 toad_box_floor[SCREEN_HEIGHT - TOAD_BOX_FLOOR_TOP][4] = {
+{ 352, 544, 4752, 554 }, // 188
+    { 339, 550, 4768, 559 }, // 189
+    { 304, 555, 4806, 565 }, // 190
+    { 288, 560, 4816, 570 }, // 191
+    { 275, 566, 4864, 576 }, // 192
+    { 254, 571, 4872, 581 }, // 193
+    { 232, 577, 4894, 587 }, // 194
+    { 211, 582, 4916, 592 }, // 195
+    { 189, 587, 4938, 597 }, // 196
+    { 168, 593, 4960, 603 }, // 197
+    { 146, 598, 4982, 608 }, // 198
+    { 125, 603, 5004, 614 }, // 199
+    { 104, 609, 5026, 619 }, // 200
+    { 82, 614, 5048, 625 }, // 201
+    { 61, 619, 5070, 630 }, // 202
+    { 39, 625, 5091, 636 }, // 203
+    { 640, 630, 4472, 641 }, // 204
+    { 632, 636, 4488, 647 }, // 205
+    { 616, 641, 4505, 652 }, // 206
+    { 600, 646, 4521, 658 }, // 207
+    { 584, 652, 4538, 663 }, // 208
+    { 567, 657, 4554, 669 }, // 209
+    { 551, 662, 4571, 674 }, // 210
+    { 544, 668, 4587, 680 }, // 211
+    { 519, 673, 4604, 685 }, // 212
+    { 503, 678, 4620, 691 }, // 213
+    { 487, 684, 4636, 696 }, // 214
+    { 471, 689, 4653, 702 }, // 215
+    { 455, 695, 4669, 707 }, // 216
+    { 439, 700, 4686, 713 }, // 217
+    { 423, 705, 4702, 718 }, // 218
+    { 407, 711, 4719, 724 }, // 219
+    { 390, 716, 4735, 729 }, // 220
+    { 374, 721, 4752, 735 }, // 221
+    { 358, 727, 4768, 740 }, // 222
+    { 342, 732, 4784, 745 }, // 223
+    { 326, 737, 4801, 751 }, // 224
+    { 310, 743, 4817, 756 }, // 225
+    { 294, 748, 4834, 762 }, // 226
+    { 278, 754, 4850, 767 }, // 227
+    { 262, 759, 4867, 773 }, // 228
+    { 246, 764, 4883, 778 }, // 229
+    { 230, 770, 4900, 784 }, // 230
+    { 213, 775, 4916, 789 }, // 231
+    { 197, 780, 4932, 795 }, // 232
+    { 181, 786, 4949, 800 }, // 233
+    { 165, 791, 4965, 806 }, // 234
+    { 149, 796, 4982, 811 }, // 235
+    { 133, 802, 4998, 817 }, // 236
+    { 117, 807, 5015, 822 }, // 237
+    { 101, 813, 5031, 828 }, // 238
+    { 85, 818, 5048, 833 }, // 239
+};
+// The lists the engine draws the floor's pieces in, as many and as long as it takes them (FLOOR_LISTS, FLOOR_COMMANDS).
+static Gfx toad_box_floor_lists[4][1024];
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
@@ -1010,6 +1082,9 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
     recomp_hud_scene_centre(scene_centre);
+    if ((overlay == 0x24) && (pattern > 0)) {
+        recomp_hud_scene_sides(TRUE, TOAD_BOX_FLOOR_TOP, &toad_box_floor[0][0], &toad_box_floor_lists[0][0]);
+    }
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;
