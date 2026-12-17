@@ -1,0 +1,353 @@
+// What the game reads from real time, read once a game frame instead. The game asks the sound thread, the CPU's clock
+// and the screen's refresh count things whose answers depend on how fast this PC ran, not on the game: whether the
+// sound has stopped, whether a song or a sound effect is still playing, which voice a new sound effect got, a random
+// seed, and how long ago a cursor sound played. So one run could part from another, and two PCs playing together part
+// from each other, a frame early or late. Here those answers come from game frames:
+//
+// - frame_facts_take, which us.toml's hook in the main loop (func_800409E0_415E0) calls as each game frame starts,
+//   before the pads are read and the processes run, counts the frames (frame_now) and takes this frame's facts
+//   (facts_here): whether the sound players are busy, which of the song players 0-3 are playing and which sound
+//   effects' voices are. The game is given those, not what the sound thread says when it asks later in the frame.
+//   Online play puts in place of them every PC's, joined, at the line marked ONLINE PLAY. (Mario Party 3 takes them in
+//   its profiler's frame start; Mario Party 2's runs at every screen refresh, a game frame being two or more of them.)
+// - A screen change waits for the sound (func_8000E930_F530), a song's end (func_80011018_11C18) and "is this sound
+//   effect playing?" (func_80015388_15F88) answer from the facts.
+// - A new sound effect's voice (func_80014B14_15714, func_8007975C_7A35C) is a stand-in number the game keeps, chosen
+//   from the facts, and the functions that take a voice number translate it back to the one the sound thread gave.
+// - The random helper overlay 4E seeds itself with from the frame count instead of the CPU's clock, and the three
+//   copies of the cursor sound's timer count game frames instead of screen refreshes.
+// - play_aspect_ratio: the picture's shape the game plays by, which online play makes the match's.
+//
+// Everything a player sees and hears stays as it was: the answers are the same ones a frame earlier at most.
+//
+// Ported from drwienerful's online play for these games (GPL-3.0, by drwienerful: his Mario Party 3 mod's
+// mods/netplay/src/mod.c and its Mario Party 2 twin, mods/netplay_mp2), through this game's sibling
+// mario-party-3-recomp's patches/frame_facts.c. His Mario Party 2 mod sampled the sound wait and the songs; the voices'
+// stand-ins are his Mario Party 3 ones, which Mario Party 2's sound effect functions take as they are: they are
+// Mario Party 3's instruction for instruction but for their addresses, the song players' busy byte (+0x11, Mario Party
+// 3's +0x19) and the flag the effects' manager holds while it stops voices (a byte at +0x33, Mario Party 3's halfword
+// at +0x34). The functions rewritten here are rewritten from their disassembly.
+
+#include "patches.h"
+
+// The frame this one is, counted from boot, and the frame the facts are from: this one, or with online play's delay
+// an earlier one every PC has reported.
+static u32 frame_now;
+static u32 facts_from;
+static u32 facts;
+
+#define FACT_SOUND_BUSY 1u
+#define SONG_PLAYERS 4
+#define FACT_SONG(h) (2u << (h))
+#define VOICES 24
+#define FACT_VOICE(v) (1u << (5 + (v)))
+#define NEVER 0xFFFFFFFFu
+
+static u32 facts_here(void);
+
+// From us.toml's hook in the main loop, as each game frame starts.
+void frame_facts_take(void) {
+    frame_now++;
+    facts = facts_here();
+    facts_from = frame_now;
+    // ONLINE PLAY: every PC's facts joined in place of this one's, from the frame they all have (facts_from): busy
+    // or playing on one PC is busy or playing on all.
+}
+
+f32 mp_aspect_ratio(void);
+
+// The picture's shape the game plays by: what the patches that change the game's memory by the window's shape read
+// (a board's camera, background.c's map_past_4x3), where those that only draw read the window's own
+// (mp_aspect_ratio). For now the window's. ONLINE PLAY makes it one shape for every player in the match (the engine's
+// play aspect), so that players with windows of different shapes keep the same game, each window still drawn to its
+// own shape. (Mario Party's patches/determinism.c has the same; drwienerful's online play kept every PC at 16:9's.)
+f32 play_aspect_ratio(void) {
+    return mp_aspect_ratio();
+}
+
+// The sound players. func_800100FC_10CFC's has the song players and a busy byte; func_80014AFC_156FC's is the sound
+// effects' manager: +0x8 its voices (0xFC bytes each: +0x4 their state, 0 free, 1 ending, 2 and up playing; +0xE the
+// sound's number), +0x14 how many, +0x18 a busy word and +0x33 a flag it holds while it stops voices.
+extern u8* func_800100FC_10CFC(void);
+extern u8* func_80014AFC_156FC(void);
+extern void func_80014A60_15660(void);
+extern void func_80010070_10C70(void);
+extern s32 func_8000E9DC_F5DC(void);
+extern void func_80016190_16D90(s32);
+extern void func_80010108_10D08(void);
+extern void func_80014B08_15708(void);
+extern void func_80014768_15368(s32 voice, s32 code, s32 value);
+extern s32 func_80014B30_15730(s32 id, void* options);
+extern s16 D_800CD530_CE130; // how many voices the game uses
+
+#define VOICE(m, i) (*(u8**)((m) + 0x8) + (i) * 0xFC)
+#define VOICE_STATE(m, i) (*(s32*)(VOICE(m, i) + 0x4))
+
+static u32 sound_busy_here(void) {
+    u8* a = func_800100FC_10CFC();
+    u8* b = func_80014AFC_156FC();
+    return (a != NULL && *(s8*)(a + 0x11) != 0) || (b != NULL && *(s32*)(b + 0x18) != 0);
+}
+
+// Song player h's state: 0 stopped, other values playing or paused.
+static u32 song_state_here(s32 h) {
+    u8* a = func_800100FC_10CFC();
+    if (a == NULL) {
+        return 0;
+    }
+    return *(u32*)(*(u8**)a + h * 0x34 + 0x20);
+}
+
+// ---- Screen changes wait for the sound ----
+// omMain asks this once a frame through a screen change, and waits while it says 1: while either sound player is busy,
+// which the sound thread clears when it gets to it. Otherwise it shuts both down and says 0. Here "busy" is the
+// frame's fact; the rest is the game's.
+// @recomp
+RECOMP_PATCH s32 func_8000E930_F530(void) {
+    u8* a;
+    u8* b;
+
+    if (facts & FACT_SOUND_BUSY) {
+        return 1;
+    }
+    a = func_800100FC_10CFC();
+    b = func_80014AFC_156FC();
+    if (b != NULL) {
+        func_80014A60_15660();
+    }
+    if (a != NULL) {
+        func_80010070_10C70();
+    }
+    func_80016190_16D90(func_8000E9DC_F5DC());
+    if (a != NULL) {
+        func_80010108_10D08();
+    }
+    if (b != NULL) {
+        func_80014B08_15708();
+    }
+    return 0;
+}
+
+// ---- Has the song stopped? ----
+// Song player h's state, which the sound thread sets to 0 when the song ends. The game's per-frame music check
+// (func_80079920_7A520) marks the music stopped when it reads 0, which minigames wait on, so a song's end came a frame
+// early or late. Here a player playing at the frame's start counts as playing this whole frame. One stopped then is
+// stopped, unless the game started a song in it since (func_80010E74_11A74 sets its state on the game's thread): then
+// it plays. (A song that starts and ends inside online play's delay is the one case left that the facts don't see.)
+// @recomp
+RECOMP_PATCH u32 func_80011018_11C18(s32 h) {
+    u32 local = song_state_here(h);
+    if (h >= 0 && h < SONG_PLAYERS && (facts & FACT_SONG(h))) {
+        return local != 0 ? local : 1;
+    }
+    return local;
+}
+
+// ---- The random helper ----
+// A Park-Miller step in overlay 4E: seed 0 asks for a new seed, which it made from rand8, the CPU's clock (osGetCount)
+// and a constant. Here the frame count stands in for the clock, spread over the word. (Mario Party 3 has five copies;
+// Mario Party 2 this one.)
+// @recomp
+RECOMP_PATCH u32 func_80109840_331200_name_4E(u32 seed) {
+    u32 hi, lo;
+    if (seed == 0) {
+        u32 r = rand8() & 0xFF;
+        seed = r ^ (frame_now * 0x9E3779B9u) ^ 0xD826BC89u;
+    }
+    hi = seed / 127773u;
+    lo = seed - hi * 127773u;
+    return lo * 16807u - hi * 2836u;
+}
+
+// ---- The cursor sound ----
+// Three copies of one function (the main segment's, overlay 53's and overlay 4E's) play cursor sound 0x324 unless it
+// played in the last 4 screen refreshes, which they count with D_800FDC6C_FE86C. Here the count is game frames x 2 (a
+// game frame is 2 refreshes), in the same word.
+extern void func_8007959C_7A19C(s32 id);
+extern u32 D_800CBDC4_CC9C4;
+extern u32 D_80105C70_360580_name_53;
+extern u32 D_8010D7A0_335160_name_4E;
+
+static void cursor_sound(u32* last) {
+    u32 now = frame_now * 2;
+    if (now < *last + 4) {
+        return;
+    }
+    func_8007959C_7A19C(0x324);
+    *last = now;
+}
+
+// @recomp
+RECOMP_PATCH void func_80049FB0_4ABB0(void) { cursor_sound(&D_800CBDC4_CC9C4); }
+// @recomp
+RECOMP_PATCH void func_80102E84_35D794_name_53(void) { cursor_sound(&D_80105C70_360580_name_53); }
+// @recomp
+RECOMP_PATCH void func_80109988_331348_name_4E(void) { cursor_sound(&D_8010D7A0_335160_name_4E); }
+
+// ---- Sound effects' voices ----
+// Starting a sound effect (func_80014B30_15730, through func_80014B14_15714 or func_8007975C_7A35C, its only callers)
+// gives the number of the voice it got, which the game keeps to change or stop it, and indexes its own tables by (the
+// fades func_8007BB74_7C774 runs each frame while func_80015388_15F88 says it plays). Which voice is free depends on
+// which sounds the sound thread has already ended. Here the game gets a stand-in number from 0 to D_800CD530_CE130-1,
+// the lowest not in use: playing at the frame's start (the facts), or started since. The real voice is kept with it,
+// and each function that takes a voice number gives the real one to the sound thread. A stand-in whose sound has
+// ended, or never got a voice, is passed over; -1 still means every voice. These are all the game's functions that
+// take one. (Bowser Slots asks func_800153CC_15FCC, which finds a sound's real voice, only whether its loop has
+// stopped, and hands the answer to none of these; nothing calls func_80079884_7A484, which stops a sound by its
+// number.)
+static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+                               -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+static s16 sound_of[VOICES];
+static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
+                               NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
+// With every stand-in in use, the next is taken in turn.
+static s32 next_taken;
+
+static s32 voice_count(void) {
+    s32 n = D_800CD530_CE130;
+    return n < 0 ? 0 : n > VOICES ? VOICES : n;
+}
+
+#define NO_VOICE (-2)
+// A stand-in's real voice; -1 (every voice) stays -1, and NO_VOICE is one with nothing playing.
+static s32 real_voice(s32 v) {
+    u8* m = func_80014AFC_156FC();
+    s32 r;
+    if (v < 0) {
+        return -1;
+    }
+    if (v >= VOICES || m == NULL || (r = real_of[v]) < 0 || r >= *(s32*)(m + 0x14)) {
+        return NO_VOICE;
+    }
+    if (VOICE_STATE(m, r) == 0 || *(s16*)(VOICE(m, r) + 0xE) != sound_of[v]) {
+        return NO_VOICE; // ended, or the voice has gone to another sound
+    }
+    return r;
+}
+
+static u32 facts_here(void) {
+    u32 f = sound_busy_here() ? FACT_SOUND_BUSY : 0;
+    s32 i, n = voice_count();
+    for (i = 0; i < SONG_PLAYERS; i++) {
+        if (song_state_here(i) != 0) {
+            f |= FACT_SONG(i);
+        }
+    }
+    for (i = 0; i < n; i++) {
+        if (real_voice(i) >= 0) {
+            f |= FACT_VOICE(i);
+        }
+    }
+    return f;
+}
+
+// Playing at the facts' frame, or started since or the frame before (a sound the sound thread is slow to take shows in
+// the facts a frame late).
+static s32 voice_in_use(s32 v) {
+    return (facts & FACT_VOICE(v)) || (started[v] != NEVER && facts_from <= started[v] + 1);
+}
+
+static s32 voice_new(s32 real, s32 id) {
+    s32 v, n = voice_count();
+    if (n == 0) {
+        return real;
+    }
+    for (v = 0; v < n && voice_in_use(v); v++) {
+    }
+    if (v == n) {
+        v = next_taken;
+        next_taken = (next_taken + 1) % n;
+    }
+    real_of[v] = real;
+    sound_of[v] = id;
+    started[v] = frame_now;
+    return v;
+}
+
+// @recomp The stand-in for the voice it got.
+RECOMP_PATCH s32 func_80014B14_15714(s32 id) {
+    return voice_new(func_80014B30_15730(id, NULL), id);
+}
+
+// @recomp The stand-in for the voice it got. The options: flags, a word, and the player (Mario Party 3's
+// UnkAudStruct).
+RECOMP_PATCH s32 func_8007975C_7A35C(s16 id, s16 player) {
+    struct {
+        u32 flags;
+        s32 unk4;
+        s32 player;
+    } options;
+    options.flags = 0x200;
+    options.player = player + 1;
+    return voice_new(func_80014B30_15730(id, &options), id);
+}
+
+// @recomp Whether the stand-in plays, from the facts. The game's gave the real voice's state; its callers only test it
+// against 0.
+RECOMP_PATCH s32 func_80015388_15F88(s32 v) {
+    if (v < 0 || v >= voice_count()) {
+        return 0;
+    }
+    return voice_in_use(v) ? 2 : 0;
+}
+
+// The four setters: a voice's byte or halfword, and a message to the sound thread; -1 sets every voice's.
+static void voice_set(s32 v, s32 value, s32 offset, s32 size, s32 code_one, s32 code_all) {
+    u8* m = func_80014AFC_156FC();
+    s32 r = real_voice(v), i;
+    if (m == NULL || r == NO_VOICE) {
+        return;
+    }
+    if (r < 0) {
+        for (i = 0; i < *(s32*)(m + 0x14); i++) {
+            if (size == 2) {
+                *(s16*)(VOICE(m, i) + offset) = value;
+            } else {
+                *(VOICE(m, i) + offset) = value;
+            }
+        }
+        func_80014768_15368(0, code_all, value);
+        return;
+    }
+    if (size == 2) {
+        *(s16*)(VOICE(m, r) + offset) = value;
+    } else {
+        *(VOICE(m, r) + offset) = value;
+    }
+    func_80014768_15368(r, code_one, value);
+}
+
+// @recomp Through the stand-in (the volume).
+RECOMP_PATCH void func_800155B8_161B8(s32 v, s32 value) { voice_set(v, value, 0x1A, 1, 2, 4); }
+// @recomp Through the stand-in (the pitch).
+RECOMP_PATCH void func_80015664_16264(s32 v, s32 value) { voice_set(v, value, 0x18, 2, 5, 6); }
+// @recomp Through the stand-in.
+RECOMP_PATCH void func_80015710_16310(s32 v, s32 value) { voice_set(v, value, 0x1B, 1, 7, 8); }
+// @recomp Through the stand-in.
+RECOMP_PATCH void func_800157BC_163BC(s32 v, s32 value) { voice_set(v, value, 0x1C, 1, 9, 10); }
+
+// @recomp Through the stand-in, which a stopped sound no longer holds. Ends the real voice (-1 every voice) as the
+// game's did.
+RECOMP_PATCH void func_80015868_16468(s32 v) {
+    u8* m = func_80014AFC_156FC();
+    s32 r = real_voice(v), i;
+    if (m == NULL || r == NO_VOICE) {
+        return;
+    }
+    if (v >= 0 && v < VOICES) {
+        started[v] = NEVER;
+    }
+    *(u8*)(m + 0x33) = 1;
+    if (r < 0) {
+        func_80014768_15368(0, 0xC, 0);
+        for (i = 0; i < *(s32*)(m + 0x14); i++) {
+            if (VOICE_STATE(m, i) >= 2) {
+                VOICE_STATE(m, i) = 1;
+            }
+        }
+    } else if (VOICE_STATE(m, r) >= 2) {
+        func_80014768_15368(r, 0xB, 0);
+        VOICE_STATE(m, r) = 1;
+    }
+    *(u8*)(m + 0x33) = 0;
+}

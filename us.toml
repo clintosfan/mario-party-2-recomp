@@ -60,6 +60,14 @@ func = "omOvlGotoEx"
 before_vram = 0x800771EC
 text = "{ void mp_survey_goto(uint8_t*, gpr*, gpr*, gpr*); mp_survey_goto(rdram, &ctx->r4, &ctx->r5, &ctx->r6); }"
 
+# A game frame's start (patches/frame_facts.c): the main loop, func_800409E0_415E0, once two retraces have gone by,
+# just before it flushes the controllers (jal func_80016F54_17B54). What the game asks the sound thread and the clock,
+# it asks of what frame_facts_take read here, once a frame.
+[[patches.hook]]
+func = "func_800409E0_415E0"
+before_vram = 0x80040C40
+text = "{ void frame_facts_take(uint8_t*, recomp_context*); recomp_context saved = *ctx; frame_facts_take(rdram, ctx); *ctx = saved; }"
+
 # The scissor func_8007CA0C_7D60C (Mario Party's pfDrawFonts) sets for the text it draws, and leaves set for what is
 # drawn after it, reaches row 339 of a 240-line picture: (0, 0, 319, 339) in place of (0, 0, 319, 240). A board's
 # objects that the camera has at the picture's bottom then draw past it, which on a console writes a few pixels into the

@@ -69,6 +69,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - **The game's threads.** The main thread (id 3) runs the scheduler once a frame; the RSP tasks (5), the VI and its
   swaps (0x10), the cartridge's reads (0x14) and audio (0x64, 0x65) have threads of their own, and 0x11 to 0x13 are
   more task and VI threads (`src/main/main.cpp` names them).
+- **Real time.** What the game asks those threads and the CPU's clock, it asks once a game frame, from
+  `patches/frame_facts.c` (its header says what), and a board's tile loader takes back every tile it sent each frame
+  (`patches/background.c`), so what the game does doesn't hang on how fast a PC ran it: what online play stands on.
+  Online play's own changes are marked `ONLINE PLAY` where they go.
 - **No 64DD.** The game asks whether one is attached by reading the PI's and the drive's registers directly
   (`func_800989C0_995C0`, libleo's check); `patches/leo.c` answers no, as a console without one does. `us.toml` stubs
   the 64DD's boot of a disk game, and
