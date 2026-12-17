@@ -14,7 +14,8 @@ issues.
     minigame or a part of it, and black or the stage's clear color shows past it. Nothing in the recomp holds it there.
   - *narrower: N*: the stage's 3D ends short, so it is drawn out to an aspect of N:1, with black past it.
   - *zoomed to N: what is cut*: a 2D picture the size of the screen, which the 3D stands on, is zoomed with the 3D
-    about the screen's middle until both reach the window's sides, the top and bottom cut, up to an aspect of N:1 with
+    about the screen's middle (or a line below it, where what must show is low) until both reach the window's sides,
+    the top and bottom cut, up to an aspect of N:1 with
     black past it, a window narrower than N:1 cutting less; N is as far as the players, the scores and what they play
     on still show. Where the picture's sides are a pattern (a brick wall), the pattern goes on past N to the window's
     sides instead of black, and the cell says so. At 2D Backgrounds' Original it is drawn at 4:3.
@@ -54,7 +55,7 @@ issues.
 | Toad Bandstand (0x18) | zoomed to 2.0: the flowers' petals, the grass at the foot | auto | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Toad+Bandstand%22) |
 | Bobsled Run (0x19) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Bobsled+Run%22) |
 | Handcar Havoc (0x1A) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |
-| Balloon Burst (0x1B) | zoomed to 1.78: sky above, the gauges' foot | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
+| Balloon Burst (0x1B) | zoomed to 1.78: the top of the sky (zoomed about line 180, so the gauges stay in view) | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Balloon+Burst%22) |
 | Sky Pilots (0x1C) | fills | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Sky+Pilots%22) |
 | Speed Hockey (0x1D) | zoomed to 1.55: the walls above the lights and below the rink; past it the brick walls go on to the window's sides | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Speed+Hockey%22) |
 | Cake Factory (0x1E) | narrower: 1.95 | played | [search](https://github.com/n64hub/mario-party-2-recomp/issues?q=is%3Aissue+%22Cake+Factory%22) |

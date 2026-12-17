@@ -101,11 +101,14 @@ static f32 scene_wider = 1.0f;
 
 // The widest the scene playing is zoomed to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
+// The line of the 4:3 screen the scene playing is zoomed about (zoomed_scenes' centre), the middle for none.
+static s32 scene_centre = SCREEN_HEIGHT / 2;
 
 f32 mp_aspect_ratio(void);
 void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_pattern(s32 width);
+void recomp_hud_scene_centre(s32 line);
 // The sprite groups' addresses, by group: a group's sprites' addresses from 0xC.
 extern u8* D_800FA1B0_FADB0[];
 
@@ -595,13 +598,13 @@ RECOMP_PATCH void func_800204C0_210C0(s16 index, Gfx** gfx) {
     f32 zoom = scene_zoom();
 
     // @recomp The scene's 3D as much wider as it is drawn (scene_wider), and zoomed as it is (scene_zoom) about the
-    // screen's middle, as the bank is: its viewport's middle too, which Looney Lumberjacks' winners' close-up moves
+    // screen's middle (across; down, the line its picture is, scene_centre), as the bank is: its viewport's middle too, which Looney Lumberjacks' winners' close-up moves
     // onto them (x 277, y 65 for two at the left), so the window shows what the game shows at 4:3 and no more.
     viewport->vp.vscale[0] = (s16)(camera->viewport_scale[0] * scene_wider * zoom);
     viewport->vp.vscale[1] = (s16)(camera->viewport_scale[1] * zoom);
     viewport->vp.vscale[2] = (s16)camera->viewport_scale[2];
     viewport->vp.vtrans[0] = (s16)(SCREEN_WIDTH * 2 + (camera->viewport_trans[0] - SCREEN_WIDTH * 2) * zoom);
-    viewport->vp.vtrans[1] = (s16)(SCREEN_HEIGHT * 2 + (camera->viewport_trans[1] - SCREEN_HEIGHT * 2) * zoom);
+    viewport->vp.vtrans[1] = (s16)(scene_centre * 4 + (camera->viewport_trans[1] - scene_centre * 4) * zoom);
     viewport->vp.vtrans[2] = (s16)camera->viewport_trans[2];
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection. A view inside a
@@ -752,7 +755,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 // - 0x18, Toad Bandstand: the stage; 2.0, the flowers' petals cut at the top, their faces and the players in view.
 // - 0x1B, Balloon Burst: each team's platform and its gauges, one picture func_8007A7FC_7B3FC draws in its own
 //   rectangles, which the engine's mp_hud_picture_start and mp_hud_picture_end (us.toml's hooks) zoom with the scene;
-//   1.78, where the gauges are still in view.
+//   1.78, zoomed about line 180 (its centre), where the gauges, on lines 200 to 222, are still in view, the top of
+//   the sky cut. About the middle, 16:9 showed lines 30 to 210 and cut the gauges' lower halves (#349).
 // - 0x1D, Speed Hockey: the rink, the ice and its lines, its walls and the sockets of each team's score lights, one
 //   picture (file 0x2D0003) drawn as Balloon Burst's is and zoomed as it is; 1.55, where the lights along the top wall
 //   are still in view. Its walls inside the rink, the strip along its bottom and the lit lights, sprites drawn over
@@ -785,6 +789,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 typedef struct {
     u8 overlay;
     f32 widest;
+    // The line of the 4:3 screen it is zoomed about, 0 for the screen's middle (recomp_hud_scene_centre).
+    s32 centre;
 } ZoomedScene;
 
 // The zoomed scenes whose picture has a pattern at its sides that goes on past the scene's widest to the window's
@@ -801,7 +807,7 @@ static const ScenePattern scene_patterns[] = { { 0x1D, 14 } };
 
 static const ZoomedScene zoomed_scenes[] = {
     { 0x03, 2.0f },  { 0x04, 1.55f }, { 0x05, 1.45f }, { 0x06, 1.7f },  { 0x09, 1.6f },  { 0x0A, 1.6f },
-    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
+    { 0x17, 1.5f },  { 0x18, 2.0f },  { 0x1B, 1.78f, 180 }, { 0x1D, 1.55f }, { 0x20, 1.7f },  { 0x24, 1.5f },
     { 0x35, 2.0f },  { 0x36, 1.8f },  { 0x38, 1.6f },  { 0x39, 1.55f }, { 0x3C, 1.6f },  { 0x53, 2.0f },
 };
 
@@ -864,6 +870,12 @@ s32 widescreen_scene_piece(u32 attr) {
 // map by.
 f32 widescreen_scene_zoom(void) {
     return scene_zoom();
+}
+
+// The line of the 4:3 screen the zoomed scene is zoomed about (zoomed_scenes' centre), which background.c's
+// zoom_to_fill zooms its map about.
+s32 widescreen_scene_centre(void) {
+    return scene_centre;
 }
 
 // Toad in the Box's light over a player's column (func_801097C4_1EF974_ToadInTheBox), a G_FILLRECT 70 pixels wide
@@ -974,9 +986,13 @@ void widescreen_overlay(s32 overlay) {
     }
     scene_zoomed = 0.0f;
     scene_closer = 1.0f;
+    scene_centre = SCREEN_HEIGHT / 2;
     for (i = 0; i < sizeof(zoomed_scenes) / sizeof(zoomed_scenes[0]); i++) {
         if (zoomed_scenes[i].overlay == overlay) {
             scene_zoomed = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 0.0f;
+            if (zoomed_scenes[i].centre > 0) {
+                scene_centre = zoomed_scenes[i].centre;
+            }
             widest = recomp_bg_zoom_2d() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
         }
     }
@@ -993,6 +1009,7 @@ void widescreen_overlay(s32 overlay) {
     recomp_hud_sprite_zoom(NULL, 0.0f);
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_pattern(pattern);
+    recomp_hud_scene_centre(scene_centre);
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;

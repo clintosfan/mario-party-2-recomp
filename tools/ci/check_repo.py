@@ -47,7 +47,8 @@ def minigames_doc_errors() -> list[str]:
         return ["patches/widescreen.c: overlays_4x3, short_scenes or zoomed_scenes not found, so docs/minigames.md "
                 "can't be checked"]
     held = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", held.group(1))}
-    pairs = r"\{\s*(0x[0-9A-Fa-f]+),\s*([0-9.]+)f\s*\}"
+    # An entry's overlay and its widest, and any field after them (a zoomed scene's centre line).
+    pairs = r"\{\s*(0x[0-9A-Fa-f]+),\s*([0-9.]+)f\s*(?:,[^}]*)?\}"
     short = {int(o, 16): float(a) for o, a in re.findall(pairs, short.group(1))}
     zoomed = {int(o, 16): float(a) for o, a in re.findall(pairs, zoomed.group(1))}
     errors = []

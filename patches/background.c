@@ -123,6 +123,7 @@ f32 play_aspect_ratio(void);
 s32 recomp_bg_zoom_2d(void);
 s32 widescreen_current_overlay(void);
 f32 widescreen_scene_zoom(void);
+s32 widescreen_scene_centre(void);
 
 // The slots past the game's 50, and their tiles.
 static BgSlot extra_slots[SLOTS - GAME_SLOTS];
@@ -381,7 +382,7 @@ static f32 top_edge(void) {
 // logos (0x57) and the title and its opening (0x62), whose curtains, logo and PRESS START are laid out on 4:3. A scene
 // zoomed whole, its 3D with its picture (widescreen.c's zoomed_scenes: minigames, and a Bowser Space, 0x53, past
 // ZOOM_KEPT_LAST, whose map zoomed alone slid out from under Bowser), has its map zoomed as much as its 3D is
-// (widescreen_scene_zoom), up to its widest.
+// (widescreen_scene_zoom), up to its widest, about the line it is (widescreen_scene_centre).
 #define ZOOM_KEPT_LAST 0x4C
 #define ZOOM_KEPT_LOGOS 0x57
 #define ZOOM_KEPT_TITLE 0x62
@@ -396,7 +397,7 @@ static void zoom_to_fill(s32 width, f32* left, f32* top, f32* scale) {
         return;
     }
     *left += (160.0f / *scale) * (1.0f - 1.0f / times);
-    *top += (120.0f / *scale) * (1.0f - 1.0f / times);
+    *top += ((zoomed > 1.0f) ? (f32)widescreen_scene_centre() : 120.0f) / *scale * (1.0f - 1.0f / times);
     *scale *= times;
 }
 

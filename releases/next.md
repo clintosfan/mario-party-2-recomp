@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Balloon Burst's pressure gauges in full at 16:9**: in a 16:9 window, the 2 vs. 2 minigame is zoomed to fill the width, and the zoom cut off the bottom half of all four pressure gauges under the pumps. The picture and the 3D are now zoomed about a line lower down, together, so the gauges show in full and the players stay on their pumps. The tops of the balloons are cut a little more instead (lines 45-225 of the 4:3 picture show, where it was 30-210; the gauges sit on lines 200-222). Thanks to clintosfan for the report ([#349](https://github.com/n64hub/mario-party-2-recomp/issues/349)).
