@@ -813,7 +813,7 @@ static const ZoomedScene zoomed_scenes[] = {
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
 //   grass's colour, widescreen_mecha_marathon_clear).
 // - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
-//   it plays (widescreen_totem_canyon).
+//   it is made, the scene's widest with it from the minigame's load (widescreen_totem_canyon).
 // - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
 // - 0x31, Shy Guy Says: its near clouds, a flat picture widened to the window's edges up to 2.0, as far as they are
 //   stretched (widescreen_shy_guy_clouds).
@@ -942,7 +942,11 @@ void widescreen_overlay(s32 overlay) {
             widest = short_scenes[i].widest;
         }
     }
-    board_back_scene_widest(widest);
+    if (overlay == 0x29) {
+        board_back_stage_widened(widest); // the canyon is widened as it is made (widescreen_totem_canyon)
+    } else {
+        board_back_scene_widest(widest);
+    }
     scene_wider = (overlay == 0x3C) ? DEEP_SEA_WIDER : 1.0f;
     scene_margin = (overlay == 0x22) ? SHELL_SHOCKED_MARGIN : 0;
     scene_split = (overlay == 0x16) || (overlay == 0x1F) || (overlay == 0x21) || (overlay == 0x2C);
@@ -986,10 +990,11 @@ void widescreen_bumper_lava(omObjData* stage) {
 // The poles and the players are objects of their own and keep their size and places; the walls move out with the
 // canyon, a little wider. us.toml's hooks call this as the stage's first run makes the canyon
 // (func_80105558_20F4A8_TotemPolePound, where it returns) and then each frame as the stage's frame function starts
-// (func_80105368_20F2B8_TotemPolePound), which never writes its scale. From the frame function alone the canyon's first
-// frame was drawn at the game's width under the scene's widest of 1.8 (short_scenes), black past it at a wider window's
-// sides as the minigame faded in, and the next one widened but still black there, until lib/mario-party-engine told its
-// HUD of the new widest as it is set.
+// (func_80105368_20F2B8_TotemPolePound), which never writes its scale; and widescreen_overlay sets the scene's widest
+// to the widened one as the minigame loads, not short_scenes' 1.8. With the scene at 1.8 until the frame function first
+// widened the canyon, the minigame's first two frames as it faded in were black past 1.8 at a wider window's sides:
+// the canyon's first, drawn at the game's width, and the next, widened, before lib/mario-party-engine's HUD had the
+// widest the widening moved out (it takes the scene's widest as each frame starts).
 void widescreen_totem_canyon(omObjData* stage) {
     D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.8f);
 }
