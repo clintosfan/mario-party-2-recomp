@@ -130,6 +130,15 @@ func = "SprDisp"
 before_vram = 0x800858E8
 text = "{ void mp_hud_sprite_end(uint8_t*, gpr); mp_hud_sprite_end(rdram, ctx->r21); }"
 
+# A sprite SprDisp draws through a matrix (attribute 0x40000000: scaled, turned or flipped, two triangles, which RT64's
+# rectangle alignment doesn't move) moved as far as the alignment moves its rectangles (lib/mario-party-engine/src/hud.cpp,
+# mp_hud_sprite_shift): where SprDisp has its x less 160 in f4 for the matrix's translation. Dungeon Dash's stick
+# prompts, which pop in scaled, stayed at 4:3's places over each team's half without it.
+[[patches.hook]]
+func = "SprDisp"
+before_vram = 0x80085654
+text = "{ float mp_hud_sprite_shift(uint8_t*); ctx->f4.fl += mp_hud_sprite_shift(rdram); }"
+
 # A sprite the game glides by less than a pixel a frame, drawn between whole pixels (lib/mario-party-engine/src/hud.cpp
 # says how, mp_hud_sprite_fraction): PutSprite has a rectangle sprite's left edge on the screen in f6 and its first
 # strip's top in f24 here, just before it takes whole pixels of them (trunc.w.s) for its texture rectangles. And Mini-Game
@@ -765,6 +774,16 @@ text = "{ void widescreen_lumberjacks_bank(uint8_t*, recomp_context*); recomp_co
 func = "func_801078BC_1C343C_DungeonDash"
 before_vram = 0x801078BC
 text = "{ void widescreen_dash_haze(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_dash_haze(rdram, ctx); *ctx = saved; }"
+
+# And each team's stick prompts over its own half (lib/mario-party-engine/src/hud.cpp, mp_hud_split_member): two sprite
+# groups, the bubble (its index the s16 at 0x8010B106) and what is in it (at 0x8010B10A), each with a member per team, the
+# team's index, which SprPos3DSet places through the team's camera, team 0's the left half's (middle 80) and team 1's the
+# right's (240). Each frame, at the start of func_801041F0_1BFD70_DungeonDash, which places them; func_80102D94_1BE914
+# made both groups before it set that running.
+[[patches.hook]]
+func = "func_801041F0_1BFD70_DungeonDash"
+before_vram = 0x801041F0
+text = "{ void mp_hud_split_member(uint8_t*, gpr, int32_t, int32_t, int32_t); const uint32_t at[2] = { 0x8010B106, 0x8010B10A }; for (int i = 0; i < 2; i++) { int16_t g = (int16_t)MEM_H(0, (gpr)(int32_t)at[i]); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0); for (int team = 0; team < 2; team++) mp_hud_split_member(rdram, group, 0xC, team, team ? 240 : 80); } }"
 
 # Face Lift's backdrop out to the window's sides with its quarters (patches/widescreen.c, widescreen_face_lift_start and
 # widescreen_face_lift_backdrop): where func_801059EC_1D2D4C_FaceLift has written its scissor of the screen and its
