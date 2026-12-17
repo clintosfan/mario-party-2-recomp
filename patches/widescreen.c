@@ -763,7 +763,8 @@ static const u8 overlays_4x3[] = { 0x57, 0x70 };
 //   drawn in rectangles of its own by func_801097C4_1EF974_ToadInTheBox (the whole stage, then its top again as its
 //   lights blink) and zoomed by its hooks in us.toml; unzoomed, it stayed 4:3 while the 3D grew past it to the sky.
 //   The light that function lays over a player's column, a rectangle the game fills, is zoomed with them about the
-//   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides unzoomed.
+//   screen's centre (widescreen_toad_box_column); the dim over the whole screen as it opens reaches the scene's sides
+//   unzoomed, and the dim beside the winner's light at its end is drawn to them (widescreen_toad_box_sides).
 // - 0x36, Dizzy Dancing: the music box, its lid, candles and tempo slider and the clouds the record spins over, one
 //   picture with a dark disc painted under the 3D record, which a stretch widened to an oval around the record;
 //   1.8, where the players at the clouds' near edge are still in view. The box's front, the picture's bottom third
@@ -888,6 +889,58 @@ u32 widescreen_toad_box_column(u32* cmd, u32 w1) {
     }
     cmd[0] = toad_box_edge(cmd[0], zoom);
     return toad_box_edge(w1, zoom);
+}
+
+// Commands in a list of the dim beside the winner's light (widescreen_toad_box_sides): gEXEnable, gEXPushScissor,
+// gEXSetScissor (2), then for each side gEXSetRectAlign (2) and its G_FILLRECT, then gEXSetRectAlign (2),
+// gEXPopScissor and gSPEndDisplayList.
+#define TOAD_BOX_SIDES_COMMANDS 15
+static Gfx toad_box_sides_lists[FRAMES][TOAD_BOX_SIDES_COMMANDS];
+
+// Toad in the Box's dim beside the winner's light (func_80109568_1EF718_ToadInTheBox): two G_FILLRECTs the game fills
+// see-through black over the stage and the players as the winner is lit, one from the screen's left side to the left
+// edge of the light over their column, one from its right edge to the screen's right side. us.toml's hook, once the
+// game has written both at cmd, its place in the frame's display list, but for the second's last word, w1 (its upper
+// left), which this returns. Where the scene is zoomed (scene_zoom) they go into a list of this frame's, called from
+// cmd instead: their inner edges zoomed about the screen's centre as the light is (widescreen_toad_box_column), their
+// outer edges aligned to the window's sides, under a scissor of them; the place of the second becomes a G_NOOP, and
+// what this returns its w1. At their 4:3 places they stopped at 4:3's edges, the stage zoomed past them as bright as
+// it was, a hard line down the window on each side, and they missed the zoomed light's edges (#354). In a window no
+// wider than 4:3, or at 2D Backgrounds' Original, they are the game's.
+u32 widescreen_toad_box_sides(Gfx* cmd, u32 w1) {
+    f32 zoom = scene_zoom();
+    Gfx* list;
+    Gfx* gfx;
+    u32 left_w0;
+    u32 left_w1;
+    u32 right_w0;
+
+    if (zoom <= 1.0f) {
+        return w1;
+    }
+    left_w0 = toad_box_edge(cmd[0].words.w0, zoom);
+    left_w1 = cmd[0].words.w1;
+    right_w0 = cmd[1].words.w0;
+    w1 = toad_box_edge(w1, zoom);
+    list = toad_box_sides_lists[D_800FFFD6_100BD6 & (FRAMES - 1)];
+    gfx = list;
+    gEXEnable(gfx++);
+    gEXPushScissor(gfx++);
+    gEXSetScissor(gfx++, G_SC_NON_INTERLACE, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_RIGHT, 0, 0, 0, SCREEN_HEIGHT);
+    gEXSetRectAlign(gfx++, G_EX_ORIGIN_LEFT, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+    gfx->words.w0 = left_w0;
+    gfx->words.w1 = left_w1;
+    gfx++;
+    gEXSetRectAlign(gfx++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_RIGHT, 0, 0, -SCREEN_WIDTH * 4, 0);
+    gfx->words.w0 = right_w0;
+    gfx->words.w1 = w1;
+    gfx++;
+    gEXSetRectAlign(gfx++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+    gEXPopScissor(gfx++);
+    gSPEndDisplayList(gfx++);
+    gSPDisplayList(&cmd[0], list);
+    gDPNoOp(&cmd[1]);
+    return 0;
 }
 
 static void tipsy_line_reset(void);
