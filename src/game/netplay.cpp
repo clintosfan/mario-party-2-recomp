@@ -75,7 +75,8 @@ std::vector<NoiseRange> noise_list() {
         // Message queues and rings that fill and empty with the screen's refresh and the graphics card, not the game.
         noise(0x800dedc0, 0x800def58, -1, "the graphics task and its queues (func_8001CB00_1D700)"),
         noise(0x800def60, 0x800def64, -1, "the graphics thread's count of tasks waited on"),
-        noise(0x800f842a, 0x800f842c, -1, "the task ring's place (func_8001D000_1DC00)"),
+        noise(0x800f8428, 0x800f842c, -1,
+              "the task ring's place at 0x800F842A (func_8001D000_1DC00), in the whole word the check leaves out"),
         noise(0x800f8720, 0x800f8c20, -1, "the task ring: 0x40 messages to the graphics thread, only it reads them"),
         noise(0x800f8f30, 0x800f8f80, -1, "the screen buffers' task list, its queues and the pending count"),
         noise(0x800f9298, 0x800f92d0, -1, "the main loop's queues, which the refresh fills"),
@@ -91,8 +92,9 @@ std::vector<NoiseRange> noise_list() {
         // patches/netplay.c takes them out and puts every PC's in, and the game sees only those.
         noise(0x800d8040, 0x800d8100, -1, "D_800D8040, the controller ring: 8 readings of 4 ports"),
         noise(0x800d8100, 0x800d8180, -1, "the controller thread's SI requests, one per ring entry (func_80016B44_17744)"),
-        noise(0x800d8180, 0x800d8186, -1,
-              "the ring's count, its oldest place and its write place D_800D8180/82/84, which the controller thread moves"),
+        noise(0x800d8180, 0x800d8188, -1,
+              "the ring's count, its oldest place and its write place D_800D8180/82/84, which the controller thread moves "
+              "(to 0x800D8188: the check leaves out whole words)"),
         noise(0x800d8190, 0x800d81bc, -1, "the controller thread's auto-read state and the ring's lock D_800D81A0"),
         // Sound runs on the sound clock.
         noise(0x800d5770, 0x800d58f0, -1, "the sound driver's data (func_8000E0E4_ECE4 to func_8000FAD8_106D8)"),
