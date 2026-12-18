@@ -792,8 +792,8 @@ text = "{ void mp_hud_split_member(uint8_t*, gpr, int32_t, int32_t, int32_t); co
 # 0x8010B2B6) at x a0, y 120, once the scene is up (the s16 at 0x8010B2BE), the x the right half's left edge is at as it
 # slides from the screen's right side (320) to its middle (160). In a wide window that edge is drawn as far from the
 # window's centre as it is from the screen's middle, times how much wider the halves are drawn, and the chain at its 4:3
-# place stayed behind it: at 1600x900, x 1128 with the right half starting at 1237. Given its own x as the middle, the
-# group is moved as far as the edge is, and meets it at the middle, where it stays.
+# place stayed behind it: at 1600x900, partway in, x 1167-1203 with the right half starting at 1323. Given its own x as the
+# middle, the group is moved as far as the edge is, and meets it at the middle, where it stays.
 [[patches.hook]]
 func = "func_80107358_1C2ED8_DungeonDash"
 before_vram = 0x80107358
