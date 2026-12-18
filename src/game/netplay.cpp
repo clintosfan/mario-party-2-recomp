@@ -117,6 +117,12 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800fdc68, 0x800fdc70, -1,
               "currFrameBuffer and the VI count (the logic's reader, func_80049FB0, counts game frames: "
               "patches/frame_facts.c)"),
+        // What each window draws by its own shape (the HUD moved past 4:3 by the window's width: the engine's hud.cpp).
+        noise(0x800ed660, 0x800ed680, -1,
+              "SprDispCheck's quad corners (0x800844F8), in this window's pixels with the HUD's move, which only "
+              "DispCheck reads (patches/widescreen.c) to draw the sprite or not"),
+        noise(0x800fdbcc, 0x800fdbd0, -1,
+              "D_800FDBCC_FE7CC, the frame's display list's write place: as far as this window's shape has drawn"),
     };
 }
 
