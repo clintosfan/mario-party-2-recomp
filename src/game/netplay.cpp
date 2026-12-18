@@ -93,6 +93,9 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800d58f0, 0x800d7bc0, -1,
               "the sound thread: its scheduler client, stack, OSThread, queues, timer and state (func_800160FC_16CFC)"),
         noise(0x800d7f80, 0x800d803c, -1, "the queue of 0x28 messages to the sound thread and its word"),
+        noise(0x802e0000, 0x80360000, -1,
+              "the sound heap: func_8001C4B0_1D0B0 hands func_8000E38C_EF8C 0x802E0000 and 0x80000 bytes (voices, mix "
+              "commands)"),
         // Screen swapping and timing: how far the graphics card and the screen are, which only drawing code reads.
         noise(0x800cb0a0, 0x800cb0a4, -1, "the main loop's count of frames queued to draw (0x80040C80)"),
         noise(0x800e2150, 0x800e2850, -1,
