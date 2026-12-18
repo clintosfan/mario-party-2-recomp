@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Bob-omb Barrage no longer can crash as it loads**: the minigame could close the game during the fade-in from its rules, depending on what the game had loaded before it (reported in Mario Party Trinity with Waluigi as the solo player, but not tied to who plays). The widescreen change that makes the field's ground repeat past 4:3's sides read the field's display lists from the wrong place in the model's data, which after some loads held another model's data instead; it now reads them where the model keeps them, and only follows them where they are in memory. The field looks as before at every width. Thanks to clintosfan for the report ([Trinity #207](https://github.com/n64hub/mario-party-trinity-recomp/issues/207)).
