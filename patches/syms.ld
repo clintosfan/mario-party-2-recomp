@@ -28,3 +28,4 @@ recomp_hud_scene_sides = 0x8F000058;
 mp_model_camera_backdrop = 0x8F00005C;
 recomp_texture_filter_original = 0x8F000060;
 recomp_hud_backdrop_zoom = 0x8F000064;
+recomp_window_text_clean = 0x8F000068;
