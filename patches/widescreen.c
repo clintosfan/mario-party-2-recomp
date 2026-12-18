@@ -1296,10 +1296,13 @@ void widescreen_races_lawn(void) {
 // far (5988), their texture coordinates on at the same rate: the bank, the basin and the ground inside keep their
 // places, and the sides are past a window as wide as 32:9 (3.8 wide at the top). The ground's texture (64 by 64, s 0
 // to 2048 from side to side) is clamped, which drew its edge's texels out in streaks across what the ground gains, so
-// it is mirrored in s instead, its seven tiles in the field's first display list (the first of the list at 0x2C of the
-// model's data), the ground going on past each side as it looks beside it. The corners are 18 of the model's
-// vertices, found as Day at the Races' lawn's are and moved only where they are as the game loads them or as this
-// leaves them; the tiles are changed only where they are the game's or this's. Both are back in a window no wider
+// it is mirrored in s instead, its seven tiles in the field's first display list (the first of the table of display
+// lists at 0x3C of the model's data), the ground going on past each side as it looks beside it. The word at 0x2C is
+// not that table but a block the load is done with: the table often goes in it after the load, but another model's
+// data can too (a player's crash read that model's first word, 0x01100000, as the field's display list), so the table
+// is the one at 0x3C, and it and its first list are walked only where they are in RDRAM. The corners are 18 of the
+// model's vertices, found as Day at the Races' lawn's are and moved only where they are as the game loads them or as
+// this leaves them; the tiles are changed only where they are the game's or this's. Both are back in a window no wider
 // than 4:3, which shows the field as the game draws it (its texture coordinates there stay within the texture, where
 // mirrored and clamped are the same). us.toml's hook calls this each frame as the stage's frame function starts
 // (func_80103D58_162078_BobOmbBarrage), with the stage's object in a0.
@@ -1326,6 +1329,11 @@ static const u8 bomb_field_corners[] = { 5, 6, 16, 17, 19, 24, 31, 32, 41, 44, 5
 // The texture's s at x across the field, 0 at its left side and 2048 at its right.
 static s16 bomb_field_s(s32 x) {
     return (s16)(1024 + x * 1024 / BOMB_FIELD_SIDE);
+}
+
+// Whether p is an address in RDRAM, below the patches' code, where a display list or its table can be.
+static s32 bomb_field_in_rdram(void* p) {
+    return ((u32)p >= 0x80000000u) && ((u32)p < 0x80800000u) && (((u32)p & 3) == 0);
 }
 
 // Whether v is one of the field's corners, at the game's place (side BOMB_FIELD_SIDE) or moved out (BOMB_FIELD_WIDE).
@@ -1366,8 +1374,8 @@ void widescreen_bomb_field(omObjData* stage) {
         v->ob[0] = (s16)x;
         v->tc[0] = bomb_field_s(x);
     }
-    lists = *(u32***)(data + 0x2C);
-    if ((lists == NULL) || (lists[0] == NULL)) {
+    lists = *(u32***)(data + 0x3C);
+    if (!bomb_field_in_rdram(lists) || !bomb_field_in_rdram(lists[0])) {
         return;
     }
     for (command = lists[0], i = 0; (i < BOMB_FIELD_COMMANDS) && ((command[0] >> 24) != 0xDF); command += 2, i++) {
