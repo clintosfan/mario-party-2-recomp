@@ -4,8 +4,8 @@
 //
 // - The noise list: the game memory two PCs in step may hold differently without the game differing (the screen
 //   buffers, the sound, the threads' stacks and queues), each range with why. The desync checker leaves it out.
-// - The dynamic noise, worked out each frame from game memory: background tiles on their way, the drawing lists and
-//   sprite matrices a window's shape changes, and the heaps' free blocks.
+// - The dynamic noise, worked out each frame from game memory: background tiles on their way, the drawing lists with
+//   their matrices and vertices, which a window's shape changes, and the heaps' free blocks.
 // - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
 //   the game does, and 2D Backgrounds what the zoomed scenes write (a PC whose differ is refused).
 // - The natives patches/netplay.c calls, and the play widening us.toml's hooks that move what stays in game memory
@@ -61,7 +61,49 @@ NoiseRange noise(uint32_t start, uint32_t end, int when, const char* reason) {
 
 std::vector<NoiseRange> noise_list() {
     return {
-        // @@NOISE@@
+        // Threads: an OSThread holds the runtime's own pointers and its links say which thread waits on what
+        // (timing); the system threads' stacks are scratch that real-time code leaves differently.
+        noise(0x800d53f0, 0x800d5750, -1, "the idle and main OSThreads (made at boot, 0x80000460): the runtime's pointers"),
+        noise(0x800d8bf0, 0x800d91c0, -1, "the fault thread, its stack and queue (func_8001C45C_1D05C)"),
+        noise(0x800d91c0, 0x800db5c0, -1, "the graphics thread's stack (func_8001CB00_1D700)"),
+        noise(0x800dff48, 0x800e12c0, -1,
+              "the board picture's threads 0x65 and 0x64 and their stacks (func_800513FC_51FFC): real-time loading"),
+        noise(0x800f9058, 0x800f9208, -1, "the graphics thread's OSThread"),
+        noise(0x800eb910, 0x800ed608, -1,
+              "the scheduler's clients, queues, threads 0x11-0x13 and counters (func_8007E2A0_7EEA0), the SI manager's "
+              "queues and thread 0x14 (func_8007EA50_7F650)"),
+        // Message queues and rings that fill and empty with the screen's refresh and the graphics card, not the game.
+        noise(0x800dedc0, 0x800def58, -1, "the graphics task and its queues (func_8001CB00_1D700)"),
+        noise(0x800def60, 0x800def64, -1, "the graphics thread's count of tasks waited on"),
+        noise(0x800f842a, 0x800f842c, -1, "the task ring's place (func_8001D000_1DC00)"),
+        noise(0x800f8720, 0x800f8c20, -1, "the task ring: 0x40 messages to the graphics thread, only it reads them"),
+        noise(0x800f8f30, 0x800f8f80, -1, "the screen buffers' task list, its queues and the pending count"),
+        noise(0x800f9298, 0x800f92d0, -1, "the main loop's queues, which the refresh fills"),
+        noise(0x800fa5e0, 0x800fa5f8, -1, "the SI manager's event queue"),
+        noise(0x800fd3c8, 0x800fd3e0, -1, "the SI manager's request queue"),
+        // The controller thread (func_80016A44_17644) fills the ring with this PC's controllers every refresh; online,
+        // patches/netplay.c takes them out and puts every PC's in, and the game sees only those.
+        noise(0x800d8040, 0x800d8100, -1, "D_800D8040, the controller ring: 8 readings of 4 ports"),
+        noise(0x800d8100, 0x800d8180, -1, "the controller thread's SI requests, one per ring entry (func_80016B44_17744)"),
+        noise(0x800d8180, 0x800d8186, -1,
+              "the ring's count, its oldest place and its write place D_800D8180/82/84, which the controller thread moves"),
+        noise(0x800d8190, 0x800d81bc, -1, "the controller thread's auto-read state and the ring's lock D_800D81A0"),
+        // Sound runs on the sound clock.
+        noise(0x800d5770, 0x800d58f0, -1, "the sound driver's data (func_8000E0E4_ECE4 to func_8000FAD8_106D8)"),
+        noise(0x800d58f0, 0x800d7bc0, -1,
+              "the sound thread: its scheduler client, stack, OSThread, queues, timer and state (func_800160FC_16CFC)"),
+        noise(0x800d7f80, 0x800d803c, -1, "the queue of 0x28 messages to the sound thread and its word"),
+        // Screen swapping and timing: how far the graphics card and the screen are, which only drawing code reads.
+        noise(0x800cb0a0, 0x800cb0a4, -1, "the main loop's count of frames queued to draw (0x80040C80)"),
+        noise(0x800e2150, 0x800e2850, -1,
+              "the performance meter's times (osGetTime), the scheduler's task and its end list (func_8007BDA0_7C9A0 "
+              "to func_8007C254_7CE54)"),
+        noise(0x800f8418, 0x800f841c, -1, "the screen buffer shown last"),
+        noise(0x800f8c44, 0x800f8c48, -1, "the count of screen swaps"),
+        noise(0x800fd848, 0x800fd84c, -1, "the count of frames shown"),
+        noise(0x800fdc68, 0x800fdc70, -1,
+              "currFrameBuffer and the VI count (the logic's reader, func_80049FB0, counts game frames: "
+              "patches/frame_facts.c)"),
     };
 }
 
@@ -118,8 +160,26 @@ void tiles_on_their_way(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
-// @@DRAWING@@ (a stub for the first harness runs)
-void drawing(const Mem&, std::vector<Range>&) {}
+// What the logic writes each frame for the graphics card alone, never read back: the drawing lists and the matrices
+// and vertices they point at. func_8002F960_30560 makes D_800FDBCA (a byte, 3 at boot) of each, their addresses in
+// three tables, and func_8002FB6C_3076C starts a frame's in the one D_800FDBE0 names; an overlay may resize them
+// (func_8007935C_79F5C), so the sizes are read here each frame. The widescreen patches fill them by the window's shape.
+// Not the depth sort's lists (0x800FDC48's, 0x800F8C58): the logic reads those back.
+void drawing(const Mem& m, std::vector<Range>& dynamic) {
+    uint32_t count = m.b(0x800FDBCA);
+    uint32_t list_size = 8u * m.h(0x8010116E);     // drawing lists: commands of 8 bytes
+    uint32_t matrix_size = 0x40u * m.h(0x800F60A0);  // Mtx, 0x40 bytes
+    uint32_t vertex_size = 0x10u * m.h(0x800FDBC8);  // Vtx, 0x10 bytes
+    for (uint32_t i = 0; i < count && i < 8; i++) {
+        for (auto [table, size] : {std::pair{0x800FD810u, list_size}, std::pair{0x800F93D8u, matrix_size},
+                                   std::pair{0x80102728u, vertex_size}}) {
+            uint32_t at = m.w(table + 4 * i);
+            if (size != 0 && m.in(at, size)) {
+                add(dynamic, at, size);
+            }
+        }
+    }
+}
 
 // The heaps' free blocks (the perm heap's at 0x800DEFD0, the temp heap's at 0x800DEFE0: a ring of 0x10-byte headers,
 // the size with the header at 0, 0xA5 at 4, in use at 5, the next at 0xC): leftovers of what was there, some of it
