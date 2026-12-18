@@ -79,6 +79,12 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800f8720, 0x800f8c20, -1, "the task ring: 0x40 messages to the graphics thread, only it reads them"),
         noise(0x800f8f30, 0x800f8f80, -1, "the screen buffers' task list, its queues and the pending count"),
         noise(0x800f9298, 0x800f92d0, -1, "the main loop's queues, which the refresh fills"),
+        noise(0x800fc2e0, 0x800fc6e0, -1, "the main loop's refresh queue's 256 messages, on its frame (0x80040AF8)"),
+        noise(0x800fc6f0, 0x800fc710, -1, "the main loop's other queue's 8 messages, on its frame (0x80040B20)"),
+        noise(0x800fa730, 0x800fc2b8, -1,
+              "the main thread's stack (top 0x800FC730, func_800004C0_10C0) below the main loop's frame "
+              "(func_800409E0_415E0, 0x478 bytes): scratch each call overwrites, the flush's look at this PC's own "
+              "controllers among it"),
         noise(0x800fa5e0, 0x800fa5f8, -1, "the SI manager's event queue"),
         noise(0x800fd3c8, 0x800fd3e0, -1, "the SI manager's request queue"),
         // The controller thread (func_80016A44_17644) fills the ring with this PC's controllers every refresh; online,
