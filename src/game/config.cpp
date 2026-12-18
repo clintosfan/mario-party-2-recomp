@@ -2,7 +2,8 @@
 // Graphics options carry what a recomp needs: Resolution and MS Anti-Aliasing (high resolution), Framerate
 // (interpolation to the display's rate) and Aspect Ratio and HUD Placement (widescreen). The General tab ends with the
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
-// us.toml hooks. The Graphics tab ends with the game's See-Through Models,
+// us.toml hooks, then Character Models and Message Box Text (src/character_models.cpp and src/window_text.cpp in the
+// engine; patches/window_text.c hides the text). The Graphics tab ends with the game's See-Through Models,
 // whether faded models and Crane Game's beam are drawn without their seams' lines (src/game/faded_models.cpp,
 // src/game/crane_game_wash.cpp), and 2D Backgrounds, whether a 2D picture of the screen's size behind a menu, a board's
 // opening or a results screen is zoomed to a wide window's sides (patches/background.c's zoom_to_fill), then Input Lag
@@ -21,6 +22,7 @@
 #include "../../lib/mario-party-engine/src/character_models.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
+#include "../../lib/mario-party-engine/src/window_text.h"
 #include "marioparty2.h"
 
 namespace {
@@ -84,6 +86,7 @@ void marioparty2::init_config() {
     recomp::config::Config& general = recompui::config::create_general_tab(general_options);
     mp_board_options::add(general);
     mp_character_models::add(general);
+    mp_window_text::add(general);
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
     mp_texture_filter::default_nearest(graphics);
