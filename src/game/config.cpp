@@ -15,6 +15,7 @@
 
 #include "recomp.h"
 #include "recompui/config.h"
+#include "recompui/renderer.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/character_models.h"
@@ -60,6 +61,14 @@ static std::atomic<bool> bg_zoom_2d{true};
 extern "C" void recomp_bg_zoom_2d(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = bg_zoom_2d.load(std::memory_order_relaxed) ? 1 : 0;
+}
+
+// The native patches/sea_filter.c calls: 1 when Texture Filtering is Original (the N64's 3-point filter).
+extern "C" void recomp_texture_filter_original(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    auto value = recompui::config::get_graphics_config().get_option_value(recompui::config::graphics::options::tf_option);
+    ctx->r2 = (static_cast<recompui::renderer::TextureFilter>(std::get<uint32_t>(value)) ==
+               recompui::renderer::TextureFilter::Original) ? 1 : 0;
 }
 
 void marioparty2::init_config() {
