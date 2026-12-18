@@ -895,7 +895,8 @@ static const ZoomedScene zoomed_scenes[] = {
 // - 0x25, Mecha-Marathon: the grass field's edges, 2.05 (past its far edge, in the top left, the clear is the far
 //   grass's colour, widescreen_mecha_marathon_clear).
 // - 0x29, Totem Pole Pound: the canyon's rock walls, 1.8 (the right one's top, the left one's foot), widened past it as
-//   it is made, the scene's widest with it from the minigame's load (widescreen_totem_canyon).
+//   it is made, the scene's widest with it from the minigame's load; the walls' feet and the ground's near corners
+//   moved out past the window's bottom corners (widescreen_totem_canyon).
 // - 0x2F, Skateboard Scamper: the start room's end wall, 1.8; the hall the players run fills a 32:9 window.
 // - 0x31, Shy Guy Says: its near clouds, a flat picture widened to the window's edges up to 2.0, as far as they are
 //   stretched (widescreen_shy_guy_clouds).
@@ -1130,21 +1131,6 @@ extern ModelInstance* D_800FC834_FD434;
 // each frame, not a model of its own to scale.
 void widescreen_bumper_lava(omObjData* stage) {
     D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.65f);
-}
-
-// Totem Pole Pound's canyon (overlay 0x29, file 0x390001), the stage's second model, its ground and the tan rock walls
-// at its sides (func_80105558_20F4A8_TotemPolePound makes it, after the sky's picture, file 0x390000): the walls end at
-// 1.8, the right one's top and the left one's foot, and a window wider than that showed the sky's picture past them.
-// The poles and the players are objects of their own and keep their size and places; the walls move out with the
-// canyon, a little wider. us.toml's hooks call this as the stage's first run makes the canyon
-// (func_80105558_20F4A8_TotemPolePound, where it returns) and then each frame as the stage's frame function starts
-// (func_80105368_20F2B8_TotemPolePound), which never writes its scale; and widescreen_overlay sets the scene's widest
-// to the widened one as the minigame loads, not short_scenes' 1.8. With the scene at 1.8 until the frame function first
-// widened the canyon, the minigame's first two frames as it faded in were black past 1.8 at a wider window's sides:
-// the canyon's first, drawn at the game's width, and the next, widened, before lib/mario-party-engine's HUD had the
-// widest the widening moved out (it takes the scene's widest as each frame starts).
-void widescreen_totem_canyon(omObjData* stage) {
-    D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.8f);
 }
 
 // Lava Tile Isle's lava (overlay 0x08), the same file (0x3A000C) as Bumper Balls', the stage's first model, its rocks
@@ -1390,6 +1376,81 @@ void widescreen_bomb_field(omObjData* stage) {
              ((command[1] & BOMB_TILE_S_MODE) == BOMB_TILE_S_MIRROR))) {
             command[1] = BOMB_GROUND_TILE_W1 | ((side == BOMB_FIELD_WIDE) ? BOMB_TILE_S_MIRROR : BOMB_TILE_S_CLAMP);
         }
+    }
+}
+
+// Totem Pole Pound's canyon (overlay 0x29, file 0x390001), the stage's second model, its ground and the tan rock walls
+// at its sides (func_80105558_20F4A8_TotemPolePound makes it, after the sky's picture, file 0x390000): the walls end at
+// 1.8, the right one's top and the left one's foot, and a window wider than that showed the sky's picture past them.
+// The poles and the players are objects of their own and keep their size and places; the walls move out with the
+// canyon, a little wider. us.toml's hooks call this as the stage's first run makes the canyon
+// (func_80105558_20F4A8_TotemPolePound, where it returns) and then each frame as the stage's frame function starts
+// (func_80105368_20F2B8_TotemPolePound), which never writes its scale; and widescreen_overlay sets the scene's widest
+// to the widened one as the minigame loads, not short_scenes' 1.8. With the scene at 1.8 until the frame function first
+// widened the canyon, the minigame's first two frames as it faded in were black past 1.8 at a wider window's sides:
+// the canyon's first, drawn at the game's width, and the next, widened, before lib/mario-party-engine's HUD had the
+// widest the widening moved out (it takes the scene's widest as each frame starts).
+// The walls' near edges lean out as they rise, and at their feet, the screen's bottom corners, they were in from the
+// widened canyon's sides: as the minigame starts (its first nine seconds, the camera low and near) a 16:9 window showed
+// the clear's pale grey past them in its bottom corners, 8% of the half width at the bottom row, the same share at any
+// width the canyon is widened for. Widening the whole canyon further would move the ground's dents out from under the
+// poles, so only the edges' three lowest vertices on each side (each a pair where two faces meet) are moved out, the
+// lowest farthest, and the walls' feet spread past the window's corners; and the ground's near corners (z 466, in front
+// of the walls' feet at 375 to 388) with them, as far as the feet, their texture coordinates on at the same rate (the
+// ground's near edge has vertices only there and at its middle), which fills the screen's last rows in front of the
+// feet with sand. They are moved only where they are as the game loads them or as this leaves them, found as Day at the
+// Races' lawn's are, and are back in a window no wider than 4:3.
+#define TOTEM_CANYON_VERTICES 405
+
+typedef struct {
+    u16 index;
+    s16 game[4];  // x, y, z, s as the game loads them
+    s16 wide[2];  // x and s moved out
+} CanyonEdge;
+
+static const CanyonEdge canyon_edges[] = {
+    { 43, { 906, -130, 388, 2027 }, { 1359, 2027 } },    { 44, { 931, 198, 391, 2040 }, { 1164, 2040 } },
+    { 46, { 961, 402, 376, 1976 }, { 1057, 1976 } },     { 77, { 961, 402, 376, 1976 }, { 1057, 1976 } },
+    { 174, { 899, -117, 466, 7216 }, { 1349, 6728 } },   { 193, { 899, -117, 466, 5168 }, { 1349, 6730 } },
+    { 142, { -875, -129, 375, 1968 }, { -1313, 1968 } }, { 140, { -949, 199, 394, 2048 }, { -1186, 2048 } },
+    { 141, { -949, 199, 394, 2048 }, { -1186, 2048 } },  { 8, { -985, 399, 373, 1964 }, { -1084, 1964 } },
+    { 139, { -985, 399, 373, 1964 }, { -1084, 1964 } },  { 209, { -899, -117, 466, 975 }, { -1349, 1463 } },
+    { 229, { -899, -117, 466, 975 }, { -1349, 1463 } },
+};
+
+#define CANYON_EDGES (sizeof(canyon_edges) / sizeof(canyon_edges[0]))
+
+void widescreen_totem_canyon(omObjData* stage) {
+    u8* data;
+    ModelVtx* vertices;
+    s32 wide = mp_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    u32 i;
+
+    if ((stage == NULL) || (stage->model == NULL)) {
+        return;
+    }
+    D_800FC834_FD434[stage->model[1]].scale.x = board_back_stage_widened(1.8f);
+    data = D_800FC834_FD434[stage->model[1]].data;
+    if ((data == NULL) || (*(u16*)(data + 0x14) != TOTEM_CANYON_VERTICES)) {
+        return;
+    }
+    vertices = *(ModelVtx**)(data + 0x40);
+    for (i = 0; i < CANYON_EDGES; i++) {
+        const CanyonEdge* e = &canyon_edges[i];
+        ModelVtx* v = &vertices[e->index];
+
+        if ((v->ob[1] != e->game[1]) || (v->ob[2] != e->game[2]) ||
+            !(((v->ob[0] == e->game[0]) && (v->tc[0] == e->game[3])) ||
+              ((v->ob[0] == e->wide[0]) && (v->tc[0] == e->wide[1])))) {
+            return;
+        }
+    }
+    for (i = 0; i < CANYON_EDGES; i++) {
+        const CanyonEdge* e = &canyon_edges[i];
+        ModelVtx* v = &vertices[e->index];
+
+        v->ob[0] = wide ? e->wide[0] : e->game[0];
+        v->tc[0] = wide ? e->wide[1] : e->game[3];
     }
 }
 
