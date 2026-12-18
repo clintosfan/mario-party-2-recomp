@@ -53,15 +53,16 @@ void frame_facts_take(void) {
 }
 
 // Online play (patches/netplay.c's pad flush, right after frame_facts_take): this PC's facts for the engine, and
-// every PC's joined, which replace them, from the frame they all have (an input delay back): busy or playing on one
-// PC is busy or playing on all.
+// every PC's joined, which replace them, from the frame they all have: busy or playing on one
+// PC is busy or playing on all. The age is the engine's (mp_netplay::facts_age): the frames back the oldest report
+// was taken, the same on every PC.
 u32 frame_facts_here(void) {
     return facts;
 }
 
-void frame_facts_agreed(u32 agreed, u32 delay) {
+void frame_facts_agreed(u32 agreed, u32 age) {
     facts = agreed;
-    facts_from = (frame_now > delay) ? frame_now - delay : 0;
+    facts_from = (frame_now > age) ? frame_now - age : 0;
 }
 
 // The engine's src/netplay/engine_native.cpp: the window shape the game plays by, the one every copy in a match agreed

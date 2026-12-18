@@ -31,5 +31,5 @@ recomp_hud_backdrop_zoom = 0x8F000064;
 mp_netplay_flush = 0x8F000068;
 mp_play_aspect_ratio = 0x8F00006C;
 mp2_netplay_noise_mask = 0x8F000070;
-mp2_netplay_delay = 0x8F000074;
+mp2_netplay_facts_age = 0x8F000074;
 mp2_netplay_test_buttons = 0x8F000078;

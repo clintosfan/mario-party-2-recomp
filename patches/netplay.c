@@ -27,13 +27,13 @@
 // The engine's native (engine_native.h) and this game's (src/game/netplay.cpp), syms.ld.
 u32 mp_netplay_flush(u32* io);
 void mp2_netplay_noise_mask(u32 mask);
-u32 mp2_netplay_delay(void);
+u32 mp2_netplay_facts_age(void);
 u32 mp2_netplay_test_buttons(void);
 // lib/mario-party-engine's patches/process.c: a process about to sleep zeroes its stack below its stack pointer.
 extern u32 prc_zero_dead_stack;
 // patches/frame_facts.c.
 u32 frame_facts_here(void);
-void frame_facts_agreed(u32 agreed, u32 delay);
+void frame_facts_agreed(u32 agreed, u32 age);
 
 // The game's: take the oldest reading waiting into what the game reads, giving how many waited before.
 s16 func_80016BD0_177D0(void);
@@ -217,7 +217,7 @@ RECOMP_PATCH s16 func_80016F54_17B54(void) {
                 }
             }
         }
-        frame_facts_agreed(io[IO_FACTS], mp2_netplay_delay());
+        frame_facts_agreed(io[IO_FACTS], mp2_netplay_facts_age());
         take_local_readings(taken, io);
         gNumOfControllers = match_controllers(io);
         most = READS;

@@ -118,7 +118,8 @@ void tiles_on_their_way(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
-// @@DRAWING@@
+// @@DRAWING@@ (a stub for the first harness runs)
+void drawing(const Mem&, std::vector<Range>&) {}
 
 // The heaps' free blocks (the perm heap's at 0x800DEFD0, the temp heap's at 0x800DEFE0: a ring of 0x10-byte headers,
 // the size with the header at 0, 0xA5 at 4, in use at 5, the next at 0xC): leftovers of what was there, some of it
@@ -270,11 +271,12 @@ extern "C" void mp2_netplay_noise_mask(uint8_t* rdram, recomp_context* ctx) {
     frame_mask = uint32_t(ctx->r4);
 }
 
-// u32 mp2_netplay_delay(void): the match's input delay, in frames (0 with none).
-extern "C" void mp2_netplay_delay(uint8_t* rdram, recomp_context* ctx) {
+// u32 mp2_netplay_facts_age(void): how many frames back the facts mp_netplay_flush just gave were taken (the engine's
+// mp_netplay::facts_age, the same on every PC; 0 out of a match). Not this PC's input delay: each PC reports with its
+// own, and counting back by it, PCs whose delays differed answered "did this sound start after the facts?" apart.
+extern "C" void mp2_netplay_facts_age(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    netplay::Session* s = mp_netplay::session();
-    ctx->r2 = s != nullptr ? s->delay() : 0;
+    ctx->r2 = mp_netplay::facts_age();
 }
 
 // u32 mp2_netplay_test_buttons(void): buttons for patches/netplay.c to give every port's agreed readings this frame,
@@ -298,7 +300,7 @@ extern "C" void mp2_netplay_noise_mask(uint8_t* rdram, recomp_context* ctx) {
     (void)ctx;
 }
 
-extern "C" void mp2_netplay_delay(uint8_t* rdram, recomp_context* ctx) {
+extern "C" void mp2_netplay_facts_age(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = 0;
 }
