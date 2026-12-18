@@ -183,16 +183,25 @@ void tiles_on_their_way(const Mem& m, std::vector<Range>& dynamic) {
 // and vertices they point at. func_8002F960_30560 makes D_800FDBCA (a byte, 3 at boot) of each, their addresses in
 // three tables, and func_8002FB6C_3076C starts a frame's in the one D_800FDBE0 names; an overlay may resize them
 // (func_8007935C_79F5C), so the sizes are read here each frame. The widescreen patches fill them by the window's shape.
+// A frame's list us.toml's hook on func_8002F960_30560 moved to the upper 4 MB (0x80400000 + n * 0x80000) has that
+// hook's 0x10000 commands, not the game's count: a wide window's list runs past the count, the HUD drawn to its edges.
 // Not the depth sort's lists (0x800FDC48's, 0x800F8C58): the logic reads those back.
+constexpr uint32_t MOVED_LISTS = 0x80400000u, MOVED_LIST_SIZE = 0x80000u, MOVED_LIST_FRAMES = 6;
+
 void drawing(const Mem& m, std::vector<Range>& dynamic) {
     uint32_t count = m.b(0x800FDBCA);
     uint32_t list_size = 8u * m.h(0x8010116E);     // drawing lists: commands of 8 bytes
     uint32_t matrix_size = 0x40u * m.h(0x800F60A0);  // Mtx, 0x40 bytes
     uint32_t vertex_size = 0x10u * m.h(0x800FDBC8);  // Vtx, 0x10 bytes
     for (uint32_t i = 0; i < count && i < 8; i++) {
-        for (auto [table, size] : {std::pair{0x800FD810u, list_size}, std::pair{0x800F93D8u, matrix_size},
-                                   std::pair{0x80102728u, vertex_size}}) {
+        for (auto [table, game_size] : {std::pair{0x800FD810u, list_size}, std::pair{0x800F93D8u, matrix_size},
+                                        std::pair{0x80102728u, vertex_size}}) {
             uint32_t at = m.w(table + 4 * i);
+            uint32_t size = game_size;
+            if (table == 0x800FD810u && at >= MOVED_LISTS && at < MOVED_LISTS + MOVED_LIST_FRAMES * MOVED_LIST_SIZE &&
+                (at - MOVED_LISTS) % MOVED_LIST_SIZE == 0) {
+                size = MOVED_LIST_SIZE;
+            }
             if (size != 0 && m.in(at, size)) {
                 add(dynamic, at, size);
             }
@@ -245,8 +254,8 @@ bool in_match() {
     return s != nullptr && s->error().empty();
 }
 
-// The overlay playing: D_800FA63C_FB23C, the halfword omOvlGotoEx last set (the menus, the boards, a minigame's
-// instructions, the minigames).
+// The overlay playing: D_800FA63C_FB23C, the word (an s32: patches/survey.c) omOvlGotoEx last set (the menus,
+// the boards, a minigame's instructions, the minigames).
 constexpr uint32_t OMOVL = 0x800FA63C;
 
 // The overlay log, for tests (np_test.py's runs, whose copies have MPNET_LOG): each change of the overlay playing, as
@@ -270,7 +279,7 @@ void log_overlay(const uint8_t* rdram) {
     if (file == nullptr) {
         return;
     }
-    uint32_t overlay = Mem{rdram}.h(OMOVL);
+    uint32_t overlay = Mem{rdram}.w(OMOVL);
     if (overlay != last) {
         last = overlay;
         std::fprintf(file, "%u 0x%02x\n", s->frame_number(), overlay);
@@ -309,7 +318,7 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
     if (overlays.empty() || !in_match()) {
         return 0;
     }
-    uint32_t overlay = Mem{rdram}.h(OMOVL);
+    uint32_t overlay = Mem{rdram}.w(OMOVL);
     played = (overlay == last) ? played + 1 : 0;
     last = overlay;
     if (std::find(overlays.begin(), overlays.end(), overlay) == overlays.end()) {
