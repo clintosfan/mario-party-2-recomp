@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Totem Pole Pound's bottom corners are filled in widescreen**: in a 16:9 window, as the minigame started, a light grey triangle showed in each bottom corner past the rock walls' feet, where the walls lean out as they rise and their bottoms stopped short of the screen's sides. The walls' lowest front edges and the sand in front of them now reach out past the corners at any width; the canyon, the totem poles and their dents in the ground keep their places, and 4:3 looks as before. Thanks to clintosfan for the report ([#355](https://github.com/n64hub/mario-party-2-recomp/issues/355)).
