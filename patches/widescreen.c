@@ -210,7 +210,8 @@ static s32 scene_margin = 0;
 // its cameras' scissors x 0 to 160 and 160 to 320, Filet Relay's (overlay 0x16) and Dungeon Dash's (0x1F), or four
 // quarters of 160x120, each a player's, Face Lift's (0x21) and Tipsy Tourney's (0x2C). What the game draws over the
 // line between them, Filet Relay's meter column, Dungeon Dash's chain, Face Lift's pipes and Tipsy Tourney's line of
-// stars, stays in the middle. Dungeon Dash's right view draws no triangle of no area in its pass (the engine's
+// stars, stays in the middle; Dungeon Dash's chain, sliding in to it, stays on its right view's edge (us.toml's
+// mp_hud_split_group). Dungeon Dash's right view draws no triangle of no area in its pass (the engine's
 // camera_view_split_right_bare), nor while it slides in from the screen's right side (SPLIT_BARE_SLIDING): with one, its
 // Thwomps were hollow blocks with a round hole through each, textured in turn with stone, fire and dark specks of pink,
 // only the left view's whole, and dark rings as the chain slid in.

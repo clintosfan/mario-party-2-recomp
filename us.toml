@@ -787,6 +787,18 @@ func = "func_801041F0_1BFD70_DungeonDash"
 before_vram = 0x801041F0
 text = "{ void mp_hud_split_member(uint8_t*, gpr, int32_t, int32_t, int32_t); const uint32_t at[2] = { 0x8010B106, 0x8010B10A }; for (int i = 0; i < 2; i++) { int16_t g = (int16_t)MEM_H(0, (gpr)(int32_t)at[i]); if (g < 0) continue; gpr group = (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0); for (int team = 0; team < 2; team++) mp_hud_split_member(rdram, group, 0xC, team, team ? 240 : 80); } }"
 
+# And the chain down the line between the halves, on the right half's edge as it slides in with it (lib/mario-party-engine/
+# src/hud.cpp, mp_hud_split_group): func_80107358_1C2ED8_DungeonDash places the chain's group (its index the s16 at
+# 0x8010B2B6) at x a0, y 120, once the scene is up (the s16 at 0x8010B2BE), the x the right half's left edge is at as it
+# slides from the screen's right side (320) to its middle (160). In a wide window that edge is drawn as far from the
+# window's centre as it is from the screen's middle, times how much wider the halves are drawn, and the chain at its 4:3
+# place stayed behind it: at 1600x900, x 1128 with the right half starting at 1237. Given its own x as the middle, the
+# group is moved as far as the edge is, and meets it at the middle, where it stays.
+[[patches.hook]]
+func = "func_80107358_1C2ED8_DungeonDash"
+before_vram = 0x80107358
+text = "{ void mp_hud_split_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)MEM_H(0, (gpr)(int32_t)0x8010B2B6); if ((MEM_H(0, (gpr)(int32_t)0x8010B2BE) != 0) && (g >= 0)) mp_hud_split_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r4); }"
+
 # Face Lift's backdrop out to the window's sides with its quarters (patches/widescreen.c, widescreen_face_lift_start and
 # widescreen_face_lift_backdrop): where func_801059EC_1D2D4C_FaceLift has written its scissor of the screen and its
 # rectangles start, and at its end, after its last. The game's registers are kept around each call (t7 holds where
