@@ -79,11 +79,11 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800f8720, 0x800f8c20, -1, "the task ring: 0x40 messages to the graphics thread, only it reads them"),
         noise(0x800f8f30, 0x800f8f80, -1, "the screen buffers' task list, its queues and the pending count"),
         noise(0x800f9298, 0x800f92d0, -1, "the main loop's queues, which the refresh fills"),
-        noise(0x800fc2e0, 0x800fc6e0, -1, "the main loop's refresh queue's 256 messages, on its frame (0x80040AF8)"),
-        noise(0x800fc6f0, 0x800fc710, -1, "the main loop's other queue's 8 messages, on its frame (0x80040B20)"),
-        noise(0x800fa730, 0x800fc2b8, -1,
-              "the main thread's stack (top 0x800FC730, func_800004C0_10C0) below the main loop's frame "
-              "(func_800409E0_415E0, 0x478 bytes): scratch each call overwrites, the flush's look at this PC's own "
+        noise(0x800fc2d0, 0x800fc6d0, -1, "the main loop's refresh queue's 256 messages, on its frame (0x80040AF8)"),
+        noise(0x800fc6e0, 0x800fc700, -1, "the main loop's other queue's 8 messages, on its frame (0x80040B20)"),
+        noise(0x800fa730, 0x800fc2a8, -1,
+              "the main thread's stack (0x800FC730 less osCreateThread's 16, func_800004C0_10C0) below the main loop's "
+              "frame (func_800409E0_415E0, 0x478 bytes): scratch each call overwrites, the flush's look at this PC's own "
               "controllers among it"),
         noise(0x800fa5e0, 0x800fa5f8, -1, "the SI manager's event queue"),
         noise(0x800fd3c8, 0x800fd3e0, -1, "the SI manager's request queue"),
@@ -98,6 +98,8 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800d5770, 0x800d58f0, -1, "the sound driver's data (func_8000E0E4_ECE4 to func_8000FAD8_106D8)"),
         noise(0x800d58f0, 0x800d7bc0, -1,
               "the sound thread: its scheduler client, stack, OSThread, queues, timer and state (func_800160FC_16CFC)"),
+        noise(0x800d7bc0, 0x800d7f80, -1,
+              "the sound's 40 PI DMA requests (OSIoMesg), each answered to the queue at 0x800D7F80 as it finishes"),
         noise(0x800d7f80, 0x800d803c, -1, "the queue of 0x28 messages to the sound thread and its word"),
         noise(0x802e0000, 0x80360000, -1,
               "the sound heap: func_8001C4B0_1D0B0 hands func_8000E38C_EF8C 0x802E0000 and 0x80000 bytes (voices, mix "
