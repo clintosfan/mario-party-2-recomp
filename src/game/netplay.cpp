@@ -415,3 +415,14 @@ extern "C" float mp2_play_widening() {
     float aspect = mp_display_list::play_aspect();
     return aspect > 4.0f / 3.0f ? aspect / (4.0f / 3.0f) : 1.0f;
 }
+
+// u32 mp2_sound_random(void): the sound thread's random number, for patches/frame_facts.c's func_800A4890_A5490: the
+// game's step (x = (4x + 2) * (4x + 3) / 4) on a seed of the sound thread's own, kept here rather than in the game's
+// memory, where it would differ between copies by how fast each played sound. Only the sound thread calls it.
+extern "C" void mp2_sound_random(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    static uint32_t seed = 0x2A;
+    uint32_t x = seed * 4;
+    seed = ((x + 2) * (x + 3)) >> 2;
+    ctx->r2 = gpr(int32_t(seed));
+}

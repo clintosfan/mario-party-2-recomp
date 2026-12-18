@@ -33,3 +33,4 @@ mp_play_aspect_ratio = 0x8F00006C;
 mp2_netplay_noise_mask = 0x8F000070;
 mp2_netplay_facts_age = 0x8F000074;
 mp2_netplay_test_buttons = 0x8F000078;
+mp2_sound_random = 0x8F00007C;

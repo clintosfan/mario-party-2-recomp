@@ -16,6 +16,7 @@
 //   from the facts, and the functions that take a voice number translate it back to the one the sound thread gave.
 // - The random helper overlay 4E seeds itself with from the frame count instead of the CPU's clock, and the three
 //   copies of the cursor sound's timer count game frames instead of screen refreshes.
+// - The sound thread rolls its random numbers from a seed of its own, not from the game's.
 // - play_aspect_ratio: the picture's shape the game plays by, the match's in online play.
 //
 // Everything a player sees and hears stays as it was: the answers are the same ones a frame earlier at most.
@@ -170,6 +171,27 @@ RECOMP_PATCH u32 func_80109840_331200_name_4E(u32 seed) {
     hi = seed / 127773u;
     lo = seed - hi * 127773u;
     return lo * 16807u - hi * 2836u;
+}
+
+// ---- The game's random number ----
+// func_800A4890_A5490 steps the random seed D_800CDE70_CEA70, which the game thread's rolls (dice, minigames, the
+// boards) and the sound thread (func_800161D4_16DD4's voice ticks, func_800148C4_154C4: a sound effect's random pitch
+// and volume) both step. The sound thread ticks with the sound, not with the game, so how many times it stepped the
+// seed by a game frame depended on how fast this PC played sound, and the game's next roll with it. Here the sound
+// thread steps a seed of its own, kept out of the game's memory (mp2_sound_random, src/game/netplay.cpp): the game's
+// seed is the game's alone. The sound's rolls stay as random.
+extern OSThread D_800D7920_D8520; // the sound thread (func_800160FC_16CFC starts it)
+extern u32 D_800CDE70_CEA70;
+extern u32 mp2_sound_random(void);
+// @recomp
+RECOMP_PATCH u32 func_800A4890_A5490(void) {
+    u32 x;
+    if (osGetThreadId(NULL) == osGetThreadId(&D_800D7920_D8520)) {
+        return mp2_sound_random();
+    }
+    x = D_800CDE70_CEA70 * 4;
+    D_800CDE70_CEA70 = ((x + 2) * (x + 3)) >> 2;
+    return D_800CDE70_CEA70;
 }
 
 // ---- The cursor sound ----
