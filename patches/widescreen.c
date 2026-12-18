@@ -534,9 +534,38 @@ void widescreen_music_sky(void) {
 
 // Rainbow Run's sky (overlay 0x0F, func_80102F3C_1448CC_RainbowRun), the clouds and the land far under them, a
 // picture of the screen's size the game scrolls down in strips (src/game/rainbow_run_sky.cpp), stopped at 4:3's sides
-// with black past them. Its sides don't meet each other and nothing in it stands out, so past 4:3 the whole picture is
+// with black past them. At 2D Backgrounds' Zoom to Fill it is zoomed about the screen's middle until it reaches the
+// window's sides, as a map behind a menu is (background.c's zoom_to_fill), its top and bottom cut as much, by the
+// engine (recomp_hud_backdrop_zoom); the 3D in front of it, the rainbow, the towers and the players, keeps its size.
+// At Original (4:3) its sides don't meet each other and nothing in it stands out, so past 4:3 the whole picture is
 // turned back at each side, as in a mirror, and again at each of its sides further out.
+void recomp_hud_backdrop_zoom(Gfx** gfx, Gfx* start);
+
+static void picture_zoomed(void) {
+    Gfx* start = picture_start;
+    s32 count = PICTURE_GFX - start;
+    s32 i;
+
+    picture_start = NULL;
+    if ((start == NULL) || (count <= 0) || board_back_4x3() || (mp_aspect_ratio() <= 4.0f / 3.0f + 0.01f)) {
+        return;
+    }
+    // Its strips stop a pixel short of the screen's right (x 0 to 319), carried to it as picture_copied carries
+    // them, so the zoomed picture has no line of black at its right side.
+    for (i = 0; i < count; i++) {
+        if (((start[i].words.w0 >> 24) == GFX_TEXRECT) &&
+            (((start[i].words.w0 >> 12) & 0xFFF) == (SCREEN_WIDTH - 1) * 4)) {
+            start[i].words.w0 = (start[i].words.w0 & 0xFF000FFF) | ((u32)(SCREEN_WIDTH * 4) << 12);
+        }
+    }
+    recomp_hud_backdrop_zoom(&PICTURE_GFX, start);
+}
+
 void widescreen_rainbow_sky(void) {
+    if (recomp_bg_zoom_2d()) {
+        picture_zoomed();
+        return;
+    }
     picture_mirrored(SCREEN_WIDTH);
 }
 
