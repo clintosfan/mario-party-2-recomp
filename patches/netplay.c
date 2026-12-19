@@ -66,9 +66,9 @@ extern s16 gNumOfControllers;
 #define NEVER 0xFFFFFFFFu
 
 // The flush's calls, from boot: the same on every PC in step.
-static u32 frame;
+PATCH_STATE static u32 frame;
 // Whether this frame plays in a match: the engine gave every PC's readings back.
-static u32 in_match;
+PATCH_STATE static u32 in_match;
 // This PC's latest reading of each port and its error, used again on a frame no reading came in.
 static u32 last_read[PORTS];
 static u32 last_err[PORTS] = { NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER };
@@ -185,8 +185,8 @@ void netplay_music_beat(s32* read) {
 // The noise mask says when (bit 0): from its start until it is stopped, and 60 frames past its last drain or its stop
 // (the game can stop drawing the background a while, an event scene over the board, while the threads still finish
 // tiles). The game's code starts, drains and stops it, so the mask is the same on every PC.
-static u32 loader_alive;
-static u32 loader_seen = NEVER;
+PATCH_STATE static u32 loader_alive;
+PATCH_STATE static u32 loader_seen = NEVER;
 
 void netplay_loader_started(void) {
     loader_alive = 1;

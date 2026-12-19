@@ -33,9 +33,10 @@
 
 // The frame this one is, counted from boot, and the frame the facts are from: this one, or with online play's delay
 // an earlier one every PC has reported.
-static u32 frame_now;
-static u32 facts_from;
-static u32 facts;
+// Game state (PATCH_STATE): the same on every copy in a match.
+PATCH_STATE static u32 frame_now;
+PATCH_STATE static u32 facts_from;
+PATCH_STATE static u32 facts;
 
 #define FACT_SOUND_BUSY 1u
 #define SONG_PLAYERS 4
@@ -232,11 +233,13 @@ RECOMP_PATCH void func_80109988_331348_name_4E(void) { cursor_sound(&D_8010D7A0_
 // number.)
 static s16 real_of[VOICES] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
                                -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
-static s16 sound_of[VOICES];
-static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
+// The real voices are this PC's (the sound thread gave them); the stand-ins' sounds and starts, and the next taken, are
+// game state (PATCH_STATE).
+PATCH_STATE static s16 sound_of[VOICES];
+PATCH_STATE static u32 started[VOICES] = { NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER,
                                NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER, NEVER };
 // With every stand-in in use, the next is taken in turn.
-static s32 next_taken;
+PATCH_STATE static s32 next_taken;
 
 static s32 voice_count(void) {
     s32 n = D_800CD530_CE130;

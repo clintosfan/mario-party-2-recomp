@@ -339,6 +339,9 @@ uint32_t test_start_buttons(const uint8_t* rdram) {
 void marioparty2::init_netplay() {
     mp_netplay::Hooks& h = mp_netplay::hooks();
     h.noise = noise_list();
+    // patches.ld's .patch_state (patches.h, PATCH_STATE): the sound effects' stand-ins and the frame's facts
+    // (patches/frame_facts.c), the flush's frame count and the tile loader's noise mask (patches/netplay.c).
+    h.patch_state = 0x200;
     h.dynamic_noise = [](const uint8_t* rdram, std::vector<Range>& dynamic, uint32_t& noise_mask) {
         Mem m{rdram};
         noise_mask = frame_mask;
