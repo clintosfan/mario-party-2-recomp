@@ -67,6 +67,8 @@ extern s16 gNumOfControllers;
 
 // The flush's calls, from boot: the same on every PC in step.
 static u32 frame;
+// Whether this frame plays in a match: the engine gave every PC's readings back.
+static u32 in_match;
 // This PC's latest reading of each port and its error, used again on a frame no reading came in.
 static u32 last_read[PORTS];
 static u32 last_err[PORTS] = { NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER, NO_CONTROLLER };
@@ -163,6 +165,20 @@ static s16 match_controllers(const u32* io) {
     return count;
 }
 
+// ---- Move to the Music's beat ----
+// Move to the Music (overlay 0x11) counts its beat in game frames, 15 a beat (0x8010D798), and each frame reads a
+// byte of its song's channel from the sound player (func_80011738_12338, the channel's state at +8). When the byte
+// changes, a beat of the song has come, and the minigame nudges its count onto it over the next 14 frames
+// (func_80103424_1568B4_MoveToTheMusic, keeping the byte at 0x8010D720). The song plays on the sound thread, in real
+// time, so one PC heard the beat a frame or two before another and their counts, Toad's moves and the players' timing
+// with them, parted. In a match us.toml's hook, after the read, gives the minigame back the byte it keeps, so it
+// counts in frames alone, as it does between beats, the same on every PC; out of a match it hears the song.
+void netplay_music_beat(s32* read) {
+    if (in_match) {
+        *read = *(s16*)0x8010D720;
+    }
+}
+
 // ---- The board background's tile loader ----
 // A board unpacks its background's tiles on two threads of its own (patches/background.c), which fill a tile's slot
 // at real-time moments: the dynamic noise leaves a tile on its way out (src/game/netplay.cpp) while the loader runs.
@@ -203,7 +219,8 @@ RECOMP_PATCH s16 func_80016F54_17B54(void) {
     taken = look_at_local_readings(io);
     io[IO_FACTS] = frame_facts_here();
     mp2_netplay_noise_mask(noise_mask());
-    if (mp_netplay_flush(io) != 0) {
+    in_match = (mp_netplay_flush(io) != 0);
+    if (in_match) {
         prc_zero_dead_stack = 1;
         // A test's Start on a minigame's instructions (src/game/netplay.cpp, test_start_buttons): every port's agreed
         // readings replaced, alone (bit 31) so the emulated pads' other buttons don't start a practice. The agreed
