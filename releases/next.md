@@ -1,0 +1,4 @@
+**Fixed:**
+
+- **Bowser's roulette steps from row to row at a high refresh rate**: on a Bowser Space, the green highlight, Bowser's hand and the highlighted event's name (Bowser's Multiplying Toads, 10 Coins for Bowser, Bowser's Chance Time, 10,000-Coin Present) slid halfway between the rows in the frames between the game's, the name over the next row or gone from its green bar. They now move a row at a time, as on the console. Followed up from clintosfan's [n64hub/mario-party-trinity-recomp#218](https://github.com/n64hub/mario-party-trinity-recomp/issues/218).
+- **Quicksand Cache's coin counters sit at the window's corners**: each player's name and coins are drawn at the wide window's corners rather than inside 4:3 ([n64hub/mario-party-trinity-recomp#224](https://github.com/n64hub/mario-party-trinity-recomp/issues/224)).
