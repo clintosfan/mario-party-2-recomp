@@ -48,4 +48,29 @@ void func_80017244_17E44(void);
 #define PAD_LOCK_MESG D_800D81B8_D8DB8
 #define PAD_CONTROLLERS gNumOfControllers
 
+// The message boxes (src/58080.c's window code, asm) for patches/window_text.c's: 14 slots of 0x27C bytes at
+// D_800F920C_F9E0C, a box's slot free at -1 in +0x5E (its sprite group, +0x6C, left there when it ends), the array there
+// while the window system is (D_800CD850_CE450, cleared as it frees the array). Its text is member 1 of the group. A
+// sprite is D_800FA1B0_FADB0[group]'s member at +0xC, its attributes at +0x5C (+0x24 their copy that the draw reads),
+// its height scale at +0x54; SprAttrReset and SprAttrSet show and hide one (patches/window_text.c's, which take the
+// attributes' full word, as the game's do).
+extern u8* D_800F920C_F9E0C;
+extern u8* D_800FA1B0_FADB0[];
+extern u8 D_800CD850_CE450;
+void SprAttrReset(s16 group, s16 member, s32 attr);
+void SprAttrSet(s16 group, s16 member, s32 attr);
+
+#define WINDOW_TEXT_BOX(i) (D_800F920C_F9E0C + (i) * 0x27C)
+#define WINDOW_TEXT_SPRITE(g, m) (*(u8**)(D_800FA1B0_FADB0[g] + 0xC + (m) * 4))
+#define WINDOW_TEXT_WINDOWS 14
+#define WINDOW_TEXT_READY (D_800CD850_CE450 != 0 && D_800F920C_F9E0C != NULL)
+#define WINDOW_TEXT_LIVE(i) (*(s16*)(WINDOW_TEXT_BOX(i) + 0x5E) != -1)
+#define WINDOW_TEXT_GROUP(i) (*(s16*)(WINDOW_TEXT_BOX(i) + 0x6C))
+#define WINDOW_TEXT_FIRST 1
+#define WINDOW_TEXT_LAST 1
+#define WINDOW_TEXT_ATTR(g, m) (*(s32*)(WINDOW_TEXT_SPRITE(g, m) + 0x5C))
+#define WINDOW_TEXT_HEIGHT(g, m) (*(f32*)(WINDOW_TEXT_SPRITE(g, m) + 0x54))
+#define WINDOW_TEXT_SHOW(g, m) SprAttrReset(g, m, 0x8000)
+#define WINDOW_TEXT_HIDE(g, m) SprAttrSet(g, m, 0x8000)
+
 #endif
