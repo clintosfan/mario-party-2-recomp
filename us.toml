@@ -524,6 +524,14 @@ func = "func_8010A730_15DBC0_MoveToTheMusic"
 before_vram = 0x8010B7D4
 text = "{ void widescreen_music_sky(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_music_sky(rdram, ctx); *ctx = saved; }"
 
+# Move to the Music's beat in online play (patches/netplay.c, netplay_music_beat): just after
+# func_80103424_1568B4_MoveToTheMusic has read its song's channel (func_80011738_12338) into the stack at 0x18, with the
+# byte it compares at 0x20. The game's registers are kept.
+[[patches.hook]]
+func = "func_80103424_1568B4_MoveToTheMusic"
+before_vram = 0x80103560
+text = "{ void netplay_music_beat(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0x20; netplay_music_beat(rdram, ctx); *ctx = saved; }"
+
 # Tipsy Tourney's stars carried on past 4:3's sides (patches/widescreen.c, widescreen_tipsy_stars), marked and drawn the
 # same way in func_801047F0_225D20_TipsyTourney, and its line of stars across (widescreen_tipsy_line), as
 # func_801032FC_22482C_TipsyTourney ends, with the line's object in s1. The game's registers are kept around each call.
