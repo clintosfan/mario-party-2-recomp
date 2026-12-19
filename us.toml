@@ -220,6 +220,19 @@ func = "func_80107074_27EBA4_QuicksandCache"
 before_vram = 0x80107110
 text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); int16_t g = (int16_t)MEM_H(4, ctx->r19); mp_hud_side_member(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r16, ((int32_t)ctx->r17) >> 16); }"
 
+# The Bowser Space's roulette (overlay 0x53; Bowser's Multiplying Toads, 10 Coins for Bowser, Bowser's Chance Time,
+# 10,000-Coin Present): func_80102ED0_35D7E0_name_53 is its object's function, the object in s2, its state a byte at
+# 0x4C (1 while it spins) and the row it is on a byte at 0x4D, which steps a row at a time and wraps (mod 5). Each
+# row's name is a window (an s16 each, 10 bytes apart, from 0x80105D70), the highlighted one tinted green and put in
+# front, and the hand (sprite 0x80105DBA) is moved to the row at the function's end. RT64 paired the hand and the green
+# window with the frame before's, so at 120 Hz it drew them halfway between the rows in the frames between, the name
+# over the next row or gone from its green bar. lib/mario-party-engine's mp_hud_cursor_at unpairs each game frame the
+# row moves in (src/hud.cpp), told the row where the function returns, after the hand is placed, before s2 is restored.
+[[patches.hook]]
+func = "func_80102ED0_35D7E0_name_53"
+before_vram = 0x80103EA4
+text = "{ if (MEM_BU(0x4C, ctx->r18) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
+
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
 # each covering the screen's whole width, through the display list's pointer at 0x800FDBCC, and returns at 0x8007AFD4.
