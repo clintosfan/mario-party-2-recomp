@@ -119,6 +119,9 @@ std::vector<NoiseRange> noise_list() {
               "currFrameBuffer and the VI count (the logic's reader, func_80049FB0, counts game frames: "
               "patches/frame_facts.c)"),
         // What each window draws by its own shape (the HUD moved past 4:3 by the window's width: the engine's hud.cpp).
+        noise(0x800c9b70, 0x800c9b74, -1,
+              "the frame's clear colour (func_8002CA48_2D648, read only as the display list's fill colour at "
+              "0x80029698): a wide window clears to the grass in Mecha-Marathon and Driver's Ed (patches/widescreen.c)"),
         noise(0x800ed650, 0x800ed654, -1,
               "D_800ED650, where the sprites' list starts in the frame's display list (SprExec, 0x80081680): as far "
               "as this window's shape had drawn; the logic only asks whether it is 0, SprLayerHook draws through it"),
