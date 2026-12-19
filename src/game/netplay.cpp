@@ -7,7 +7,8 @@
 // - The dynamic noise, worked out each frame from game memory: background tiles on their way, the drawing lists with
 //   their matrices and vertices, which a window's shape changes, and the heaps' free blocks.
 // - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
-//   the game does, and 2D Backgrounds what the zoomed scenes write (a PC whose differ is refused).
+//   the game does, 2D Backgrounds what the zoomed scenes write and Message Box Text what a message box writes of its
+//   sprites (a PC whose differ is refused).
 // - The natives patches/netplay.c calls, and the play widening us.toml's hooks that move what stays in game memory
 //   read (mp2_play_widening).
 //
@@ -348,6 +349,9 @@ void marioparty2::init_netplay() {
         // 2D Backgrounds: Zoom to Fill zooms a scene's camera and moves its sprites (patches/widescreen.c's
         // scene_zoom, patches/background.c's zoom_to_fill), which stay in the game's memory.
         out.emplace_back("bg_zoom_2d", value_text(recompui::config::get_graphics_config().get_option_value("bg_zoom_2d")));
+        // Message Box Text: Hide During Animation hides a box's text by writing its sprites' attributes
+        // (patches/window_text.c), which stay in the game's memory.
+        out.emplace_back("window_text", value_text(general.get_option_value("window_text")));
         return out;
     };
 }
