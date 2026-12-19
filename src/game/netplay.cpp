@@ -119,6 +119,9 @@ std::vector<NoiseRange> noise_list() {
               "currFrameBuffer and the VI count (the logic's reader, func_80049FB0, counts game frames: "
               "patches/frame_facts.c)"),
         // What each window draws by its own shape (the HUD moved past 4:3 by the window's width: the engine's hud.cpp).
+        noise(0x800ed650, 0x800ed654, -1,
+              "D_800ED650, where the sprites' list starts in the frame's display list (SprExec, 0x80081680): as far "
+              "as this window's shape had drawn; the logic only asks whether it is 0, SprLayerHook draws through it"),
         noise(0x800ed660, 0x800ed680, -1,
               "SprDispCheck's quad corners (0x800844F8), in this window's pixels with the HUD's move, which only "
               "DispCheck reads (patches/widescreen.c) to draw the sprite or not"),
