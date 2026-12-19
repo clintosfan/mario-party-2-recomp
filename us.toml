@@ -208,6 +208,18 @@ func = "func_80107580_289790_TorpedoTargets"
 before_vram = 0x80107744
 text = "{ void mp_hud_side_sprites(uint8_t*, gpr, int32_t, gpr, gpr, int32_t); void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); gpr basic = (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800F93FC); mp_hud_side_sprites(rdram, (gpr)(int32_t)((int32_t)ctx->r17 - 0x16), 1, basic, (gpr)(int32_t)0x800FA1B0, 0xC); mp_hud_side_sprites(rdram, (gpr)(int32_t)((int32_t)ctx->r17 - 0xE), 1, basic, (gpr)(int32_t)0x800FA1B0, 0xC); mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(((int16_t)ctx->r16) * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)(((int32_t)ctx->r18) >> 16)); }"
 
+# Quicksand Cache's coin counters at the window's corners (lib/mario-party-engine/src/hud.cpp, mp_hud_side_member):
+# func_80107410_27EF40_QuicksandCache makes one sprite group of 24 (its index an s16 at 0x801079E4) holding all four
+# corners, each player's name (x 60 or 260), coin (40 or 240), "x" (52 or 252) and three digits (64, 76, 88 or 264, 276,
+# 288), and puts each member through func_80107074_27EBA4_QuicksandCache(hud, member, picture, x, y), which keeps hud
+# (0x801079E0) in s3, the member in s0 and x in s1's upper half by its SprPosSet. The hook is after that call. One group
+# for both sides, so each member is given the side its own x is on; they sat at their 4:3 places, inside a wide
+# window's corners (n64hub/mario-party-trinity-recomp#224). The timer in the top's middle is a group of its own and stays.
+[[patches.hook]]
+func = "func_80107074_27EBA4_QuicksandCache"
+before_vram = 0x80107110
+text = "{ void mp_hud_side_member(uint8_t*, gpr, int32_t, int32_t, int32_t); int16_t g = (int16_t)MEM_H(4, ctx->r19); mp_hud_side_member(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800FA1B0), 0xC, (int16_t)ctx->r16, ((int32_t)ctx->r17) >> 16); }"
+
 # A picture drawn in the game's own code, not through SprDisp (lib/mario-party-engine/src/hud.cpp,
 # mp_hud_picture_start): func_8007A7FC_7B3FC draws Balloon Burst's platforms and pumps, gauges and all, as rectangles
 # each covering the screen's whole width, through the display list's pointer at 0x800FDBCC, and returns at 0x8007AFD4.
