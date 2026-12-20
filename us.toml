@@ -252,21 +252,6 @@ text = "{ void mp_hud_picture_end(uint8_t*, gpr); mp_hud_picture_end(rdram, (gpr
 # draws it through the display list's pointer at 0x800FDBCC and returns at 0x801054CC, and
 # func_801054D4_10EAE4_GrabBag the ring's front rows again in front of the players, returning at 0x80105D3C. At any size
 # but its own a thin dark line ran across the window at many of its strips' edges; the engine joins them.
-# Lights Out's dark, a 320 by 240 picture of the black around the players' lights, drawn in front of the room's 3D in
-# strips ten rows high by func_8010335C_170CEC_LightsOut, through the display list's pointer whose address it takes in
-# a0 and holds in t6 to its return at 0x80103600 (lib/mario-party-engine's src/hud.cpp, mp_hud_front_picture_start, and
-# patches/widescreen.c's recomp_hud_front_pictures): held to 4:3 on the 3D, with its edges carried to the window's. It
-# stopped at 4:3's edges, the room lit past them.
-[[patches.hook]]
-func = "func_8010335C_170CEC_LightsOut"
-before_vram = 0x8010335C
-text = "{ void mp_hud_front_picture_start(uint8_t*, gpr); mp_hud_front_picture_start(rdram, ctx->r4); }"
-
-[[patches.hook]]
-func = "func_8010335C_170CEC_LightsOut"
-before_vram = 0x80103600
-text = "{ void mp_hud_front_picture_end(uint8_t*, gpr); mp_hud_front_picture_end(rdram, ctx->r14); }"
-
 # Toad Bandstand's jungle drawn smoothly in the frames between the game's as its opening shot pulls back
 # (lib/mario-party-engine/src/hud.cpp, mp_hud_uncut_start and mp_hud_uncut_end). The jungle behind the stage is a grid
 # of texture rectangles the minigame draws in its own code through the display list's pointer at 0x800FDBCC:
@@ -466,21 +451,6 @@ text = "{ void mp_wipe_sides(uint8_t*, gpr); gpr g = MEM_W(0, ctx->r17); MEM_W(0
 func = "func_800286FC_292FC"
 before_vram = 0x800292CC
 text = "{ gpr mp_wipe_picture_sides(uint8_t*, gpr); ctx->r2 = mp_wipe_picture_sides(rdram, ctx->r2); }"
-
-# A scene drawn at the game's own rate (patches/frame_rate.c, frame_rate_task): func_8001D054_1DC54 sends each task to
-# the graphics thread, its display list ended. The game's registers are kept around the call.
-[[patches.hook]]
-func = "func_8001D054_1DC54"
-before_vram = 0x8001D054
-text = "{ void frame_rate_task(uint8_t*, recomp_context*); recomp_context saved = *ctx; frame_rate_task(rdram, ctx); *ctx = saved; }"
-
-# And the list the scheduler sends after each frame's last task (patches/frame_rate.c, frame_rate_list):
-# func_8007C254_7CE54 before it ends the list with gDPFullSync, the list's next command at a1. The game's registers are
-# kept around the call, a1 moved past what it writes.
-[[patches.hook]]
-func = "func_8007C254_7CE54"
-before_vram = 0x8007C320
-text = "{ void frame_rate_list(uint8_t*, recomp_context*); recomp_context saved = *ctx; gpr next; ctx->r4 = ctx->r5; frame_rate_list(rdram, ctx); next = ctx->r2; *ctx = saved; ctx->r5 = next; }"
 
 # Bumper Balls' lava widened to a wide window's edges (patches/widescreen.c, widescreen_bumper_lava): the stage's frame
 # function, with the stage's object in s0, each frame. The game's registers are kept around the call.
