@@ -37,6 +37,10 @@
 PATCH_STATE static u32 frame_now;
 PATCH_STATE static u32 facts_from;
 PATCH_STATE static u32 facts;
+// This PC's own facts, read as the frame starts. Not game state: in a match the engine fingerprints the frame before the
+// PCs' facts are joined, so they stay out of `facts` until then (frame_facts_agreed); out of one they are the facts.
+static u32 facts_mine;
+static u32 agreeing;
 
 #define FACT_SOUND_BUSY 1u
 #define SONG_PLAYERS 4
@@ -50,8 +54,11 @@ static u32 facts_here(void);
 // From us.toml's hook in the main loop, as each game frame starts.
 void frame_facts_take(void) {
     frame_now++;
-    facts = facts_here();
-    facts_from = frame_now;
+    facts_mine = facts_here();
+    if (!agreeing) {
+        facts = facts_mine;
+        facts_from = frame_now;
+    }
 }
 
 // Online play (patches/netplay.c's pad flush, right after frame_facts_take): this PC's facts for the engine, and
@@ -59,12 +66,22 @@ void frame_facts_take(void) {
 // PC is busy or playing on all. The age is the engine's (mp_netplay::facts_age): the frames back the oldest report
 // was taken, the same on every PC.
 u32 frame_facts_here(void) {
-    return facts;
+    return facts_mine;
 }
 
 void frame_facts_agreed(u32 agreed, u32 age) {
+    agreeing = 1;
     facts = agreed;
     facts_from = (frame_now > age) ? frame_now - age : 0;
+}
+
+// Online play: no match this frame (none, or it just ended), so the facts are this PC's again.
+void frame_facts_alone(void) {
+    if (agreeing) {
+        agreeing = 0;
+        facts = facts_mine;
+        facts_from = frame_now;
+    }
 }
 
 // The engine's src/netplay/engine_native.cpp: the window shape the game plays by, the one every copy in a match agreed
@@ -369,11 +386,12 @@ RECOMP_PATCH void func_800157BC_163BC(s32 v, s32 value) { voice_set(v, value, 0x
 RECOMP_PATCH void func_80015868_16468(s32 v) {
     u8* m = func_80014AFC_156FC();
     s32 r = real_voice(v), i;
-    if (m == NULL || r == NO_VOICE) {
-        return;
-    }
+    // On every PC, whether or not its real voice has already ended: started is game state.
     if (v >= 0 && v < VOICES) {
         started[v] = NEVER;
+    }
+    if (m == NULL || r == NO_VOICE) {
+        return;
     }
     *(u8*)(m + 0x33) = 1;
     if (r < 0) {

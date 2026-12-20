@@ -34,6 +34,7 @@ extern u32 prc_zero_dead_stack;
 // patches/frame_facts.c.
 u32 frame_facts_here(void);
 void frame_facts_agreed(u32 agreed, u32 age);
+void frame_facts_alone(void);
 
 // The game's: take the oldest reading waiting into what the game reads, giving how many waited before.
 s16 func_80016BD0_177D0(void);
@@ -238,6 +239,8 @@ RECOMP_PATCH s16 func_80016F54_17B54(void) {
         take_local_readings(taken, io);
         gNumOfControllers = match_controllers(io);
         most = READS;
+    } else {
+        frame_facts_alone();
     }
     frame++;
 
