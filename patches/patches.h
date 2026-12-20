@@ -7,6 +7,11 @@
 #define RECOMP_EXPORT __attribute__((section(".recomp_export")))
 #define RECOMP_PATCH __attribute__((section(".recomp_patch")))
 #define RECOMP_FORCE_PATCH __attribute__((section(".recomp_force_patch")))
+// Game state a patch keeps, which every copy in an online match must share: put first in the patches' memory
+// (patches.ld's .patch_state, at 0x80801000), where online play's checker looks and a repair mends it
+// (src/game/netplay.cpp, patch_state). A static that is this PC's own (what it draws, what its sound thread said) stays
+// out.
+#define PATCH_STATE __attribute__((section(".patch_state")))
 #define RECOMP_DECLARE_EVENT(func)                                                          \
     _Pragma("GCC diagnostic push") _Pragma("GCC diagnostic ignored \"-Wunused-parameter\"") \
         __attribute__((noinline, weak, used, section(".recomp_event"))) void func {         \
@@ -21,6 +26,7 @@
 #define osCreateMesgQueue osCreateMesgQueue_recomp
 #define osCreateThread osCreateThread_recomp
 #define osStartThread osStartThread_recomp
+#define osGetThreadId osGetThreadId_recomp
 
 // libultra's gu functions the decomp leaves unnamed, by the names lib/mario-party-engine's patches call them.
 #define guMtxF2L func_800A4010_A4C10

@@ -7,6 +7,10 @@ MEMORY {
 }
 
 SECTIONS {
+    /* Game state the patches keep (patches.h, PATCH_STATE) first, at RAMBASE, padded to PATCH_STATE_SIZE: online play's
+       checker covers it (src/game/netplay.cpp, patch_state, the same size). */
+    PATCH_STATE_SIZE = 0x200;
+    .patch_state   : { *(.patch_state*) ASSERT(. - ADDR(.patch_state) <= PATCH_STATE_SIZE, "patch state past its size"); . = ADDR(.patch_state) + PATCH_STATE_SIZE; } >extram AT >rom
     .ctors         : { *(.ctors*) *(.init_array*)                } >extram AT >rom
     .dtors         : { *(.dtors*)                                } >extram AT >rom
     .text          : { *(.text*)                                 } >extram AT >rom
