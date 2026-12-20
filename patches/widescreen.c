@@ -315,7 +315,10 @@ static s32 margin_view(Camera* camera, s32* left, s32* right) {
 // lightens its floor by as much. Where a half reaches the window's side (margin_view), its 3D past 4:3 had none and was
 // darker, with a straight edge down it at 4:3's. From us.toml's hook at the start of the function that runs the haze's
 // object every frame (func_801078BC_1C343C_DungeonDash), the half's sprite reaches the window's side with it, its inner
-// edge still at the screen's middle, and goes back to the game's place and size where the half does.
+// edge still at the screen's middle, and goes back to the game's place and size where the half does. The sprite stays
+// in the game's memory, so it reaches the side of the shape the game plays by (play_aspect_ratio: in online play the
+// match's, the widest window in it): a narrower window in the match shows it to its own side, its halves inside it, and
+// every PC's sprite is the same.
 #define HAZE_FRAME 32.0f
 extern void SprPosSet(s16 group, s16 index, s16 x, s16 y);
 extern void SprScaleSet(s16 group, s16 index, f32 x, f32 y);
@@ -325,8 +328,8 @@ void widescreen_dash_haze(u8* object) {
     s16 sprite = ((s16*)0x8010B2B2)[side];
     s32 out = 0;
 
-    if (scene_split && !board_back_4x3() && (mp_aspect_ratio() > 4.0f / 3.0f + 0.01f)) {
-        out = (s32)(SCREEN_HEIGHT / 2 * mp_aspect_ratio() - SCREEN_WIDTH / 2 + 0.999f);
+    if (scene_split && !board_back_4x3() && (play_aspect_ratio() > 4.0f / 3.0f + 0.01f)) {
+        out = (s32)(SCREEN_HEIGHT / 2 * play_aspect_ratio() - SCREEN_WIDTH / 2 + 0.999f);
     }
     SprPosSet(sprite, 0, (side == 0) ? -out : SCREEN_WIDTH / 2, 0);
     SprScaleSet(sprite, 0, (SCREEN_WIDTH / 2 + out) / HAZE_FRAME, SCREEN_HEIGHT / HAZE_FRAME);

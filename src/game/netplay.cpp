@@ -5,7 +5,7 @@
 // - The noise list: the game memory two PCs in step may hold differently without the game differing (the screen
 //   buffers, the sound, the threads' stacks and queues), each range with why. The desync checker leaves it out.
 // - The dynamic noise, worked out each frame from game memory: background tiles on their way, the drawing lists with
-//   their matrices and vertices, which a window's shape changes, and the heaps' free blocks.
+//   their matrices and vertices, which a window's shape changes, the cameras' viewports, and the heaps' free blocks.
 // - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
 //   the game does, 2D Backgrounds what the zoomed scenes write and Message Box Text what a message box writes of its
 //   sprites (a PC whose differ is refused).
@@ -216,6 +216,24 @@ void drawing(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
+// The cameras' viewports, one per frame in flight (Camera + 0x58, four Vp of 0x10 bytes; patches/widescreen.c's
+// Camera), which func_800204C0_210C0 writes each frame from the camera's own scale and place for the graphics card
+// alone: the window's shape moves them. In Shell Shocked (overlay 0x22) a wide window centres each quarter's on the
+// piece the engine widens (x 80 and 240 where 4:3 has 92 and 228), and wb8's 4:3 and wide PCs parted there every
+// frame, three repairs in a row. The camera array (D_800C9B80_CA780) is a heap block of 0x2B8 bytes a camera, counted
+// from its header (free_blocks' format): 0x10 bytes before it, the size with the header at 0, 0xA5 at 4, in use at 5.
+void viewports(const Mem& m, std::vector<Range>& dynamic) {
+    constexpr uint32_t CAMERA_SIZE = 0x2B8, VIEWPORTS = 0x58, VIEWPORTS_SIZE = 0x40, MOST = 16;
+    uint32_t cameras = m.w(0x800C9B80);
+    if (!m.in(cameras - 0x10, 0x10) || m.b(cameras - 0x10 + 4) != 0xA5 || m.b(cameras - 0x10 + 5) == 0) {
+        return;
+    }
+    uint32_t size = m.w(cameras - 0x10);
+    for (uint32_t i = 0; i < MOST && 0x10 + (i + 1) * CAMERA_SIZE <= size; i++) {
+        add(dynamic, cameras + i * CAMERA_SIZE + VIEWPORTS, VIEWPORTS_SIZE);
+    }
+}
+
 // The heaps' free blocks (the perm heap's at 0x800DEFD0, the temp heap's at 0x800DEFE0: a ring of 0x10-byte headers,
 // the size with the header at 0, 0xA5 at 4, in use at 5, the next at 0xC): leftovers of what was there, some of it
 // written as real time passed (a process's dead stack, below where it slept), or by the window's shape (a sprite's
@@ -347,6 +365,7 @@ void marioparty2::init_netplay() {
         noise_mask = frame_mask;
         tiles_on_their_way(m, dynamic);
         drawing(m, dynamic);
+        viewports(m, dynamic);
         free_blocks(m, dynamic);
     };
     h.settings = []() {
